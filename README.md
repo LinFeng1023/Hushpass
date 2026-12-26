@@ -61,6 +61,7 @@ The [independent Node verifier](audit/README.md) cross-checks both exported pair
 
 ```sh
 npm test
+npx playwright install chromium
 PORT=4174 npm run e2e
 ```
 
