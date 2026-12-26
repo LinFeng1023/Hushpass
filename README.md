@@ -35,7 +35,7 @@ Run `npm run verifier` and open `submission/Hushpass-verify.html` directly. The 
 | 5 nights × 7h | `signed-example.json` | `signed-example-request.json` |
 | 6 nights × 6h | `signed-example-six-nights.json` | `signed-example-six-nights-request.json` |
 
-Enter the request’s two rule values and challenge, load the proof and click **Verify locally**. Under **Inspect or edit proof JSON**, you can see the commitment, session tag, challenge, rule, proof, signed source and dates, and issuer signature. The exported `verification-key.json` and `demo-issuer-public.jwk.json` are public keys. For a saved packet with no agreed challenge, the verifier can check the packet’s stated challenge. This offers no freshness or one-use check.
+Enter the request’s two rule values and challenge, load the proof and click **Verify locally**. Under **Inspect or edit proof JSON**, you can see the commitment, session tag, challenge, rule, proof, signed source and dates, and issuer signature. The exported `verification-key.json` and `demo-issuer-public.jwk.json` are public keys. `Kleros-v2-fork.json` carries the saved refundable-deposit case and its synthetic proof. For a saved packet with no agreed challenge, the verifier can check the packet’s stated challenge. This offers no freshness or one-use check.
 
 To send your own request to a holder, choose the rule in the offline verifier, click **New local challenge** and **Export request**, then import the request in the holder app. Generate and explicitly export a proof on the holder’s device. This path does not call the rewards API. Changing the intended rule requires a fresh proof from the holder. Repeated requests can reveal details over time, and the same record commitment links presentations.
 

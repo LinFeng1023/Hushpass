@@ -7,6 +7,7 @@ import { ALTERNATE_RULE, DEFAULT_RULE } from '../proof/rule.js'
 import sample from '../src/data/sample.json' with { type: 'json' }
 import issuer from '../src/data/issuer.json' with { type: 'json' }
 import verificationKey from '../proof/verification-key.js'
+import forkSnapshot from '../court/examples/fork.json' with { type: 'json' }
 
 // Keep proof verification usable across machines with no web server or API.
 // The consumer receives a single HTML file with the public verification keys.
@@ -39,6 +40,7 @@ const html = `<!doctype html>
 await writeFile(new URL('Hushpass-verify.html', output), html)
 await writeFile(new URL('verification-key.json', output), JSON.stringify(verificationKey, null, 2) + '\n')
 await writeFile(new URL('demo-issuer-public.jwk.json', output), JSON.stringify(issuer, null, 2) + '\n')
+await writeFile(new URL('Kleros-v2-fork.json', output), JSON.stringify(forkSnapshot, null, 2) + '\n')
 try {
   for (const [name, rule] of [
     ['signed-example', DEFAULT_RULE],
@@ -55,4 +57,4 @@ try {
 } finally {
   await closeProofWorkers()
 }
-console.log('Wrote the standalone verifier and two signed proof/request pairs to submission/')
+console.log('Wrote the standalone verifier, two proof/request pairs, public keys and v2 fork snapshot to submission/')
