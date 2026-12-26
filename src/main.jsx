@@ -467,20 +467,26 @@ function App() {
       'Kleros V2 integration',
       <>
         <p>
-          The interactive demo uses a local arbitrator to rehearse both rulings. A separate integration run
-          tested dispute creation and evidence against real Kleros contracts on a local fork of {fork.source}.
-          The saved run uses the original voucher scenario.
+          The interactive demo uses a local judge. A separate run used the deployed Kleros V2 contracts
+          on a local fork of {fork.source} to open the refundable-deposit dispute and submit its evidence.
         </p>
         <div className="result">
           <b className="row">
-            <CheckCircle2 /> Saved fork test · block {fork.sourceBlock}
+            <CheckCircle2 /> Saved v2 fork run · source block {fork.sourceBlock}
           </b>
           <p>
-            Court {fork.courtId} · dispute #{fork.forkDisputeId} on the local fork. No public transaction or
-            jury vote.
+            Court {fork.courtId} · dispute #{fork.forkDisputeId} on local chain {fork.localChainId}.
+            The run stopped at the open dispute. No public transaction or jury vote.
           </p>
+          <p>{ruleText(fork.rule)} The proof and demo issuer signature verified before case creation.</p>
         </div>
-        <Payload title="Recorded run" name="fork" data={fork} />
+        <dl className="evidenceSummary">
+          <dt>Voucher in the fork run</dt><dd>{fork.voucher.terms}</dd>
+        </dl>
+        <details className="rawProof">
+          <summary>See or export v2 fork snapshot</summary>
+          <Payload title="Saved run and public synthetic proof" name="kleros-v2-fork" data={fork} />
+        </details>
         <p className="hint">
           Reproduce from the project root with <code>npm run fork --prefix court</code>. This uses read-only
           access to the source network.

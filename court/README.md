@@ -13,7 +13,14 @@ From the repository root after `npm run setup`, use Node.js 22.13+.
 | `npm run fork --prefix court` | Creates an ephemeral local fork of Arbitrum Sepolia and uses the deployed Kleros V2 contracts on that copy |
 | `npm run fork --prefix court -- --save` | Reruns the integration and refreshes [the saved run](examples/fork.json) after assertions pass |
 
-No command needs a private key or broadcasts a transaction. Repeating the fork generates a new challenge, proof, receipt and local transaction hash. A working public RPC with historical state is required. The saved historical log records the original purchase-condition voucher. It has no corresponding public case or transaction. A public explorer could show an unrelated transaction or case for the same numeric ID.
+No command needs a private key or broadcasts a transaction. Repeating the fork generates a new challenge, proof, receipt and local transaction hash. A working public RPC with historical state is required. The saved v2 log records the 500 THB refundable keycard deposit. It has no corresponding public case or transaction. A public explorer could show an unrelated transaction or case for the same numeric ID.
+
+## Verify the saved v2 snapshot offline
+
+Run `node audit/verify.mjs --fork` from the project root after installing the normal dependencies.
+The [saved snapshot](examples/fork.json) records Arbitrum Sepolia source block 341103032, Court 1 and local dispute 257. The independent verifier checks its public proof and issuer signature, recomputes the proof receipt, and matches the promise, voucher and evidence digests. The public synthetic proof and expected request are kept in `proofArtifact`; on the local fork, the evidence record contains only the promise, voucher terms and proof receipt hash.
+
+The optional fork command needs a working RPC. The saved snapshot and full local demo are available when that RPC is unavailable.
 
 ## What the fork exercises
 

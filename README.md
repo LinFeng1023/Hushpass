@@ -21,7 +21,7 @@ Open [127.0.0.1:4174](http://127.0.0.1:4174). Once dependencies are installed, t
 2. Choose **5 nights × 7h**, **6 nights × 6h**, or enter your own rule. Select **Generate proof**. Inspect what the recipient can see before deciding to share.
 3. Open **Verify proof** and click **Verify locally**. Click **Try another rule** to see the same packet rejected. Return to the rewards tab. The holder’s original proof and request are preserved. Start over to generate a fresh proof for a different rule using the same record signature.
 4. Choose **Share proof & claim**. In the default inventory, the pass has a refundable 500 THB keycard deposit. Read the promise and voucher together and inspect the evidence record. The offer is fictional and requires no payment.
-5. Select **Challenge offer** and simulate either ruling. **Withdraw bond** transfers the 0.1 simulated ETH to the beneficiary the contract selected. The local demo uses a simulated judge. **Kleros integration** opens the saved historical fork check.
+5. Select **Challenge offer** and simulate either ruling. **Withdraw bond** transfers the 0.1 simulated ETH to the beneficiary the contract selected. The local demo uses a simulated judge. **Kleros integration** opens the saved v2 fork check.
 6. In **Demo settings**, switch to **Full inventory** to get the fully eligible voucher or **No eligible vouchers** to see hard rejections before any proof or bond is requested.
 
 A failing rule stays local and yields no proof. You can decline a request by leaving the page or starting over. Without a proof, the verifier learns no eligibility result.
@@ -49,7 +49,7 @@ To send your own request to a holder, choose the rule in the offline verifier, c
 | [Proof](proof/README.md) | Circom, Poseidon, Groth16 and snarkjs on the holder’s device. The circuit checks seven integer durations from 0 to 1440, a public minimum number of nights from 1 to 7 and a public nightly threshold from 1 to 1440 minutes. |
 | [Credential](src/credential.js) | Ed25519 signs a salted record commitment, a fictional source and a seven-day date range. The issuer signs no activity, eligibility result, proof challenge or rule. The date range describes the record and is not an issuance timestamp. No device attestation or medical or identity claim. |
 | [Agent](agent/README.md) | Explicit voucher constraints operate on synthetic catalog facts. Eligible offers precede ambiguous ones. A local semantic model ranks equivalent choices. An empty eligible inventory is refused. No merchant redemption or external model. |
-| [Settlement](court/README.md) | Solidity posts and settles the bond and validates the committed terms. The in-app arbitrator simulates jury decisions. The saved Kleros V2 fork transcript exercises dispute creation and evidence with the original voucher. |
+| [Settlement](court/README.md) | Solidity posts and settles the bond and validates the committed terms. The in-app arbitrator simulates jury decisions. The saved Kleros V2 fork transcript records dispute creation and evidence for the refundable-deposit voucher. |
 
 The rewards service creates the session challenge and stores the selected public rule. On claim it verifies the proof, one-use challenge and issuer credential. The service receives the proof only when shared. Public signals are the record commitment, session tag, challenge and two rule parameters. The issuer credential adds its named source, week and signature. The private nightly values, exact qualifying count and salt are absent from the proof packet.
 
@@ -57,7 +57,7 @@ The contract stores financial and timing metadata. The dispute evidence contains
 
 ## Tests and fork integration
 
-The [independent Node verifier](audit/README.md) cross-checks both exported pairs with snarkjs and Node’s Ed25519 implementation. Run `node audit/verify.mjs --demo` after creating the artifacts.
+The [independent Node verifier](audit/README.md) cross-checks both exported pairs with snarkjs and Node’s Ed25519 implementation. Run `node audit/verify.mjs --demo` after creating the artifacts. Run `node audit/verify.mjs --fork` to check the saved fork proof and its evidence digest without network access.
 
 ```sh
 npm test
@@ -66,6 +66,6 @@ PORT=4174 npm run e2e
 
 The browser suite expects a running local app. It exercises two rules, rule/challenge mismatches, offline verification, imports with no uploads, alternative inventory and transfers on the local chain. The approximately 2 MB proving asset ships with the app and is loaded locally on demand.
 
-`npm run fork --prefix court` optionally reads an Arbitrum Sepolia RPC, creates a local ephemeral fork and opens a case using the current voucher scenario. The checked-in [historical record](court/examples/fork.json) is from the earlier voucher and stops at pending adjudication. The release prototype has no public transaction or live jury vote. Simulated payout is tested separately on the offline EVM.
+`npm run fork --prefix court` optionally reads an Arbitrum Sepolia RPC, creates a local ephemeral fork and opens a case using the current voucher scenario. The checked-in [v2 record](court/examples/fork.json) comes from source block 341103032 and stops at pending adjudication of the refundable-deposit voucher. The release prototype has no public transaction or live jury vote. Simulated payout is tested separately on the offline EVM.
 
 This prototype uses a single-party development proof setup and AI coding assistance. The setup is for the demo. `npm run setup --prefix proof` rotates the proof keys, and `npm run sample` replaces the fixture issuer. Rebuild both the client and offline verifier after rotation. Real issuance and a funded pilot would require a reviewed trust model, policy, privacy design and contract audit.

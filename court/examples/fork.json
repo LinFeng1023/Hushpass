@@ -1,16 +1,82 @@
 {
+  "snapshotVersion": 2,
   "eligibility": {
     "valid": true,
     "signed": true
   },
-  "policyHash": "0x896481e306ec0e263efce4fab5bc100716565c80e2b465542daebd991b9e1efd",
-  "reportHash": "0xdd4ddd388ea6298bf086188b36325bfcc2bf7d44c2bf81695521e9f0e49d8a23",
-  "evidenceHash": "0xafedcd25641e445723a2ad75224478d9f2e1bd0436f02006e4d249312665a419",
+  "rule": {
+    "minNights": 5,
+    "minMinutes": 420
+  },
+  "policyHash": "0x251f988618e959f078050fb2bd99dcafc59c71634759e956e12d1151059a781d",
+  "reportHash": "0xa5adea4ae70a9f0059dd94ee52807926e1da74641ca451816fe475ba6d27c861",
+  "evidenceHash": "0xd84f0e790ac9a23d025d758dec6ec40e611aec156a9ccb9e0f3fe97150b3a7bf",
+  "voucher": {
+    "title": "Day pass with refundable deposit",
+    "eligibility": "review",
+    "terms": "A free full coworking day in Chiang Mai. Leave a refundable 500 THB keycard deposit at check-in. No purchase required."
+  },
+  "proofArtifact": {
+    "packet": {
+      "challenge": "70f958c951d01864370e0d25035e8183",
+      "bundle": {
+        "version": "sleep-week-v2",
+        "proof": {
+          "pi_a": [
+            "15674349834499647198416950488645535429432261296518390717501720453502466541986",
+            "2127324883491298428639776216102036238940027617013950963575558972157602467838",
+            "1"
+          ],
+          "pi_b": [
+            [
+              "5616228201242014330360305794634275736403206595100918126251109028777117038300",
+              "4157261929736512223610493445376672236485593283231740675647202356947482198608"
+            ],
+            [
+              "7689459383197053168340230151597877519097673837414903466360106890823432601978",
+              "14816292087004156389212261760552529414003715917677081914393049783806590219775"
+            ],
+            [
+              "1",
+              "0"
+            ]
+          ],
+          "pi_c": [
+            "10870870808420637748654710584317528062874532464438705772223722798789410647836",
+            "19315189436625775897409139028445870974843854913228922777784833301499710595734",
+            "1"
+          ],
+          "protocol": "groth16",
+          "curve": "bn128"
+        },
+        "publicSignals": [
+          "14437973325498154106231033191685247418456993824183243482230021267599641634733",
+          "1062651573948291485057242801351336018194800511341095855760653883277768044860",
+          "150168218247911394110305560449689485699",
+          "5",
+          "420"
+        ]
+      },
+      "credential": {
+        "source": "Hushpass demo sleep recorder",
+        "weekStart": "2026-12-19",
+        "weekEnd": "2026-12-25",
+        "signature": "kmheSzyfRGjBdrZ8kzrV+GO0u5mdUrnvZmOcIczSXtHqzfJ4bu7kmrwk8aLrSDnfk7570TgoqT2qrnF2ESmRDQ=="
+      }
+    },
+    "request": {
+      "challenge": "70f958c951d01864370e0d25035e8183",
+      "rule": {
+        "minNights": 5,
+        "minMinutes": 420
+      }
+    }
+  },
   "source": "Arbitrum Sepolia",
-  "sourceBlock": 341093118,
+  "sourceBlock": 341103032,
   "localChainId": 31337,
   "localBond": "0xf9F6E62D10A08D6c5eD66Aed93135830ca255192",
-  "localTransaction": "0xb8379ae1039ab2a9123471f690a3b478fd940e1f98ba937fb2f27adceb85ca4b",
+  "localTransaction": "0x325a9b92430da7cb3f33c9f9b912b64e74b7f2e08d900ae6a0747bfae0a32c4b",
   "core": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
   "templateRegistry": "0xe763d31Cb096B4bc7294012B78FC7F148324ebcb",
   "templateId": "213",
@@ -21,7 +87,7 @@
   "evidenceGroup": "103240527658270726739063641787391412225289184256649850412841510714252764459901",
   "evidence": {
     "name": "Committed voucher terms",
-    "description": "{\"policy\":\"One free full day at a Chiang Mai coworking space, with no purchase required.\",\"report\":\"One free full day of coworking in Chiang Mai with the purchase of a five-day pass.\",\"receipt\":\"150dc040cd5b374cc56c62706eefe299be10a1f2817380895e4f9de1ba910dc9\"}"
+    "description": "{\"policy\":\"One free day of coworking in Chiang Mai. No purchase required.\",\"report\":\"A free full coworking day in Chiang Mai. Leave a refundable 500 THB keycard deposit at check-in. No purchase required.\",\"receipt\":\"b2b1d7ae5e1d73702df4e72bcaae1facc5769aef02d264db31d060b1a21a0361\"}"
   },
   "result": "Dispute and evidence verified against forked Kleros V2 contracts. No live case or jury ruling."
 }

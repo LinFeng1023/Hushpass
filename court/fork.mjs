@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
-import { writeFile } from 'node:fs/promises'
+import { rename, writeFile } from 'node:fs/promises'
 import sample from '../src/data/sample.json' with { type: 'json' }
 import { prove, closeProofWorkers } from '../proof/index.js'
 import { check } from '../src/credential.js'
@@ -56,7 +56,10 @@ try {
   assert.equal(reportHash, hash(report))
   assert.equal(evidenceHash, hash(terms))
   const result = JSON.stringify({
+    snapshotVersion: 2,
     eligibility, rule, policyHash, reportHash, evidenceHash,
+    voucher: { title: selection.title, eligibility: selection.eligibility, terms: report },
+    proofArtifact: { packet, request: { challenge, rule } },
     source: cfg.name, sourceBlock: cfg.block, localChainId: 31337,
     localBond: bond.target, localTransaction: tx.hash, core: cfg.core,
     templateRegistry: cfg.registry, templateId: String(req._templateId),
@@ -66,7 +69,10 @@ try {
   }, null, 2)
   console.log(result)
   if (process.argv.includes('--save')) {
-    await writeFile(new URL('examples/fork.json', import.meta.url), result + '\n')
+    const file = new URL('examples/fork.json', import.meta.url)
+    const staged = new URL(`examples/.fork-${process.pid}.json`, import.meta.url)
+    await writeFile(staged, result + '\n')
+    await rename(staged, file)
   }
 } finally {
   await closeProofWorkers()
