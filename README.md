@@ -26,6 +26,12 @@ Open [127.0.0.1:4174](http://127.0.0.1:4174). Once dependencies are installed, t
 
 A failing rule stays local and yields no proof. You can decline a request by leaving the page or starting over. Without a proof, the verifier learns no eligibility result.
 
+## Quick offline proof check
+
+Open `Hushpass-check.html` from the judges package in Chromium and click **Run proof checks**. Both signed examples pass, and using the first proof for the second rule is rejected.
+
+From a checkout with dependencies installed, run `npm run verifier` and `node judge/build.mjs`, then open `judge/Hushpass-check.html`. See the [quick-check instructions](judge/README.md).
+
 ## Verify independently
 
 Run `npm run verifier` and open `submission/Hushpass-verify.html` directly. The file’s content security policy blocks HTTP connections. Use a trusted copy. The files below pair a proof with the recipient’s expected rule and challenge.
