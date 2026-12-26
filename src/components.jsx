@@ -11,19 +11,18 @@ import {
   PencilLine,
   Download,
   CalendarDays,
-  MapPin,
   ArrowRight,
   ChevronDown,
   BadgeCheck,
   Info,
   LoaderCircle,
-  Ticket,
   CheckCircle2,
   FileJson,
   CircleX,
 } from 'lucide-react'
-import { dateLabel, duration, fromCSV, nightsMet } from './week'
-import { save } from './io'
+import { dateLabel, duration, fromCSV } from './week'
+import { ALTERNATE_RULE, DEFAULT_RULE, isChallenge, isProofRequest, isRule, matchesRule, qualifyingNights, ruleText } from '../proof/rule.js'
+import { randomChallenge, save } from './io'
 import { readAppleHealth } from '../import/health.mjs'
 
 export function Modal({ title, close, children }) {
@@ -71,33 +70,18 @@ export function Action({ children, busy, ...props }) {
     </button>
   )
 }
-export function TicketArt() {
-  return (
-    <div className="illustration">
-      <div className="passLabel">
-        <Ticket size={17} /> Reward pass
-      </div>
-      <h2>
-        Coworking
-        <br />
-        Day Pass
-      </h2>
-      <div className="row city">
-        <MapPin size={16} /> Chiang Mai, Thailand
-      </div>
-    </div>
-  )
-}
-export function Chart({ week, edit, source }) {
+export function Chart({ week, rule, edit, source }) {
   const { dates, minutes } = week
   const label = (date) => dateLabel(date, { month: 'short', day: 'numeric' })
   const average = Math.round(minutes.reduce((sum, x) => sum + x) / 7)
-  const top = Math.max(10, Math.ceil(Math.max(...minutes) / 120) * 2)
+  const targetMinutes = isRule(rule) ? rule.minMinutes : DEFAULT_RULE.minMinutes
+  const targetHours = targetMinutes / 60
+  const top = Math.max(10, Math.ceil(Math.max(targetMinutes, ...minutes) / 120) * 2)
   const ticks =
     top === 10
       ? [10, 8, 6, 4, 2, 0]
       : [top, Math.round(top * 0.75), Math.round(top * 0.5), Math.round(top * 0.25), 0].filter(
-          (n) => Math.abs(n - 7) > 1,
+          (n) => Math.abs(n - targetHours) > 1,
         )
   return (
     <section className="card chartCard">
@@ -109,16 +93,28 @@ export function Chart({ week, edit, source }) {
           Sleep overview
         </h2>
         <button className="pill source" onClick={source}>
-          {week.signature ? <BadgeCheck /> : <Info />}
+          {week.credential ? <BadgeCheck /> : <Info />}
           {week.source}
           <ChevronDown />
         </button>
+      </div>
+      <div className="recordSeal">
+        <div>
+          <span>1 · Holder’s record</span>
+          <b>{week.credential ? 'Issued before the rule' : 'Local unsigned week'}</b>
+        </div>
+        {week.credential ? (
+          <div className="sealMeta">
+            <span>Demo issuer now offline</span>
+            <code title={week.credential.signature}>Signature {week.credential.signature.slice(0, 10)}…</code>
+          </div>
+        ) : <span>Practice proofs only</span>}
       </div>
       <div className="stats">
         <div>
           <span>Nights on target</span>
           <strong>
-            {nightsMet(minutes)} <small>/ 7</small>
+            {isRule(rule) ? qualifyingNights(minutes, rule) : '–'} <small>/ 7</small>
           </strong>
         </div>
         <div>
@@ -138,7 +134,7 @@ export function Chart({ week, edit, source }) {
               key={i}
               aria-label={label(dates[i]) + ', ' + duration(n) + '. Edit week'}
               onClick={() => edit(i)}
-              className={'column ' + (n < 420 ? 'low' : '')}
+              className={'column ' + (n < targetMinutes ? 'low' : '')}
               style={{ '--h': (n / 60 / top) * 100 + '%' }}
             >
               <span className="bar" />
@@ -147,8 +143,8 @@ export function Chart({ week, edit, source }) {
             </button>
           ))}
         </div>
-        <div className="target" style={{ bottom: (7 / top) * 100 + '%' }}>
-          <span>7h goal</span>
+        <div className="target" style={{ bottom: (targetHours / top) * 100 + '%' }}>
+          <span>{duration(targetMinutes).replace(' 00m', '')} goal</span>
         </div>
       </div>
       <div className="chartFoot row spread">
@@ -191,7 +187,7 @@ export function SourcePicker({ apply, reset, week }) {
     <>
       <p>
         Choose a week to prove. Files are read in this tab only. Imported or edited weeks can create proofs,
-        but only the signed fixture can claim a demo pass.
+        and the rewards service accepts only the signed sample.
       </p>
       <button className="choice" onClick={reset} disabled={busy}>
         <BadgeCheck />
@@ -199,7 +195,7 @@ export function SourcePicker({ apply, reset, week }) {
           <b>Signed sample</b>
           <span>Synthetic sleep data · demo issuer</span>
         </div>
-        {week.signature ? <Check /> : <ChevronRight />}
+        {week.credential ? <Check /> : <ChevronRight />}
       </button>
       <button className="choice" disabled={busy} onClick={() => picker.current.click()}>
         <FileUp />
@@ -258,120 +254,192 @@ export function EditWeek({ week, apply, focus }) {
     </form>
   )
 }
-export function Verify({ packet }) {
-  const [original, saveOriginal] = useState('')
+export function RuleFields({ rule, onChange, disabled = false }) {
+  return (
+    <div className="ruleFields">
+      <label>
+        <span>Minimum nights</span>
+        <input
+          type="number" min="1" max="7" step="1" disabled={disabled}
+          value={rule.minNights || ''}
+          onChange={(event) => onChange({ ...rule, minNights: Number(event.target.value) })}
+        />
+      </label>
+      <label>
+        <span>Minutes per night</span>
+        <input
+          type="number" min="1" max="1440" step="1" disabled={disabled}
+          value={rule.minMinutes || ''}
+          onChange={(event) => onChange({ ...rule, minMinutes: Number(event.target.value) })}
+        />
+      </label>
+    </div>
+  )
+}
+
+export function VerifierRequest({ apply }) {
+  const [error, setError] = useState('')
+  const [raw, setRaw] = useState('')
+  async function read(event) {
+    const file = event.target.files[0]
+    if (file) setRaw(file.size <= 3000 ? await file.text() : '')
+  }
+  function load(event) {
+    event.preventDefault()
+    try {
+      const request = JSON.parse(raw)
+      if (!isProofRequest(request)) throw Error()
+      apply(request)
+    } catch {
+      setError('Use a verifier request with a valid rule and a 32-character challenge.')
+    }
+  }
+  return (
+    <form onSubmit={load} className="requestImport">
+      <p>Choose a request from the offline verifier. Review its rule here before creating a proof on this device.</p>
+      <label>Choose request file <input type="file" accept=".json,application/json" onChange={read} /></label>
+      <label>Or paste request JSON
+        <textarea value={raw} onChange={(event) => { setRaw(event.target.value); setError('') }} />
+      </label>
+      {error && <p role="alert" className="error">{error}</p>}
+      <button className="action" type="submit" disabled={!raw.trim()}>Review this request <ArrowRight /></button>
+    </form>
+  )
+}
+
+export function Verify({ packet, expected }) {
   const [raw, setRaw] = useState(() => (packet ? JSON.stringify(packet, null, 2) : ''))
+  const [rule, setRule] = useState(expected?.rule ?? DEFAULT_RULE)
+  const [challenge, setChallenge] = useState(expected?.challenge ?? '')
   const [result, setResult] = useState(null)
+  const [comparison, setComparison] = useState(null)
   const [busy, setBusy] = useState(false)
   const input = useRef()
-  async function testChallenge() {
-    const edited = JSON.parse(raw)
-    saveOriginal(raw)
-    edited.challenge = (edited.challenge[0] === '0' ? '1' : '0') + edited.challenge.slice(1)
-    edited.bundle.publicSignals[2] = BigInt('0x' + edited.challenge).toString()
-    const changed = JSON.stringify(edited, null, 2)
-    setRaw(changed)
-    await verify(changed)
-  }
-  async function verify(text = raw) {
+  async function verify({ selected = rule, requestChallenge = challenge, previous = null } = {}) {
     setBusy(true)
+    setComparison(previous)
     try {
+      const posted = JSON.parse(raw)
+      const digestChallenge = requestChallenge || posted.challenge
       const { check } = await import('./credential')
-      setResult(await check(JSON.parse(text)))
+      const verdict = await check(posted, { rule: selected, challenge: digestChallenge })
+      setResult({
+        ...verdict,
+        selected,
+        credential: verdict.signed ? posted.credential : null,
+        invalidCredential: verdict.valid && !!posted.credential && !verdict.signed,
+        requestChallenge,
+      })
     } catch {
       setResult({ valid: false })
     } finally {
       setBusy(false)
     }
   }
+  function tryDifferent(kind) {
+    const previous = { rule, challenge }
+    if (kind === 'rule') {
+      const next = matchesRule(rule, ALTERNATE_RULE) ? DEFAULT_RULE : ALTERNATE_RULE
+      setRule(next)
+      return verify({ selected: next, previous })
+    }
+    const original = challenge || JSON.parse(raw).challenge
+    const next = (original[0] === '0' ? '1' : '0') + original.slice(1)
+    setChallenge(next)
+    return verify({ requestChallenge: next, previous })
+  }
+  function restore() {
+    setRule(comparison.rule)
+    setChallenge(comparison.challenge)
+    verify({ selected: comparison.rule, requestChallenge: comparison.challenge })
+  }
+  const altered = () => { setComparison(null); setResult(null) }
+  const canVerify = isRule(rule) && (!challenge || isChallenge(challenge))
+  const accepted = result?.valid && !result.invalidCredential
   return (
     <section className="card verifier">
-      <div className="row spread">
-        <h2 className="row">
-          <span className="square">
-            <FileJson />
-          </span>{' '}
-          Proof JSON
-        </h2>
+      <div className="row spread verifierHead">
+        <h2 className="row"><span className="square"><ShieldCheck /></span> Verifier’s request</h2>
         <button className="textbtn" disabled={busy} onClick={() => input.current.click()}>
           <FileUp /> Load proof
         </button>
         <input
-          type="file"
-          hidden
-          ref={input}
-          accept=".json"
-          onChange={async (e) => {
-            const file = e.target.files[0]
-            e.target.value = ''
+          type="file" hidden ref={input} accept=".json"
+          onChange={async (event) => {
+            const file = event.target.files[0]
+            event.target.value = ''
             if (file) {
-              saveOriginal('')
-              setResult(null)
+              altered()
               setRaw(file.size <= 12000 ? await file.text() : 'File too large. Choose a proof under 12 KB.')
             }
           }}
         />
       </div>
-      <textarea
-        aria-label="Proof JSON"
-        disabled={busy}
-        value={raw}
-        onChange={(e) => {
-          setRaw(e.target.value)
-          saveOriginal('')
-          setResult(null)
-        }}
-        spellCheck="false"
-        placeholder="Paste an exported Hushpass proof here, or create one in Rewards."
-      />
-      <Action busy={busy ? 'Verifying…' : ''} onClick={() => verify()} disabled={!raw.trim()}>
+      <RuleFields rule={rule} disabled={busy} onChange={(next) => { setRule(next); altered() }} />
+      <label className="challengeField">
+        <span>Expected challenge</span>
+        <input
+          value={challenge} disabled={busy} spellCheck="false" placeholder="Optional when checking a saved proof"
+          onChange={(event) => { setChallenge(event.target.value.trim()); altered() }} />
+      </label>
+      {!expected && (
+        <div className="row requestActions">
+          <button className="textbtn" disabled={busy} onClick={() => { setChallenge(randomChallenge()); altered() }}>
+            New local challenge
+          </button>
+          <button className="textbtn" disabled={busy || !canVerify || !challenge}
+            onClick={() => save('request', { rule, challenge })}>
+            <Download /> Export request
+          </button>
+        </div>
+      )}
+      {!canVerify && <p className="hint">Use 1–7 nights, 1–1440 minutes and a 32-character hexadecimal challenge.</p>}
+      <Action busy={busy ? 'Verifying…' : ''} onClick={() => verify()} disabled={!raw.trim() || !canVerify}>
         <ShieldCheck /> Verify locally
       </Action>
       {result && (
-        <div className={'result ' + (result.valid ? '' : 'bad')} role="status">
+        <div className={'result ' + (accepted ? '' : 'bad')} role="status">
           <b className="row">
-            {result.valid ? <CheckCircle2 /> : <CircleX />}
-            {result.valid ? 'Proof verified' : 'Invalid proof'}
+            {accepted ? <CheckCircle2 /> : <CircleX />}
+            {accepted ? 'Proof verified' : result.invalidCredential ? 'Issuer signature invalid' : 'Proof rejected for this request'}
           </b>
-          {result.valid ? (
+          {accepted ? (
             <p>
-              At least five nights reached seven hours.{' '}
+              {ruleText(result.selected)}{' '}
               {result.signed
-                ? 'Demo issuer signature verified.'
-                : 'The source has no valid demo signature. No reward can be claimed.'}
+                ? `Issuer signature verified for ${result.credential.weekStart} to ${result.credential.weekEnd}.`
+                : 'No verified issuer signature. This proof cannot claim a pass.'}{' '}
+              {!result.requestChallenge && 'The verifier used the packet’s challenge for this saved proof.'}
             </p>
           ) : (
-            <p>Check the format and session challenge. Modified data may fail verification.</p>
+            <p>{result.invalidCredential
+              ? 'The proof calculation verified, but the claimed record signature did not.'
+              : 'The proof must match the selected rule and expected challenge. Ask the holder for a new proof if the request changes.'}</p>
           )}
-          {result.valid && !original && (
-            <button className="textbtn" disabled={busy} onClick={testChallenge}>
-              Try a different challenge <ChevronRight />
-            </button>
-          )}
-          {original && (
-            <>
-              <p>
-                We changed the challenge in the packet and public inputs. The original proof is bound to the
-                first request.
-              </p>
-              <button
-                disabled={busy}
-                className="textbtn"
-                onClick={() => {
-                  setRaw(original)
-                  verify(original)
-                  saveOriginal('')
-                }}
-              >
-                Restore original proof
+          {accepted && !comparison && (
+            <div className="row compareActions">
+              <button className="textbtn" disabled={busy} onClick={() => tryDifferent('rule')}>
+                Try another rule <ChevronRight />
               </button>
-            </>
+              <button className="textbtn" disabled={busy} onClick={() => tryDifferent('challenge')}>
+                Try a different challenge <ChevronRight />
+              </button>
+            </div>
+          )}
+          {comparison && (
+            <button className="textbtn" disabled={busy} onClick={restore}>Restore original request</button>
           )}
         </div>
       )}
+      <details className="rawProof">
+        <summary>{raw ? 'Inspect or edit proof JSON' : 'Paste proof JSON'}</summary>
+        <textarea aria-label="Proof JSON" disabled={busy} value={raw} spellCheck="false"
+          onChange={(event) => { setRaw(event.target.value); altered() }}
+          placeholder="Paste a Hushpass proof packet." />
+      </details>
       <p className="hint">
-        Checks the computation and demo signature on this device. Only the rewards service checks that its own
-        challenge is fresh and unused.
+        This verifier checks the proof and issuer signature locally. Treat a missing proof as no disclosure.
+        Repeated threshold requests can reveal information. A reused record commitment is linkable.
       </p>
     </section>
   )
@@ -396,21 +464,20 @@ export function How() {
         [
           MoonStar,
           'Choose seven nights',
-          'Try the signed demo or open a local file. Seven hours on five nights is a campaign rule with no medical interpretation.',
+          'Try the signed demo or open a local file. The issuer signs the record, fictitious source and date range before the verifier chooses a rule.',
         ],
         [
           Fingerprint,
           'Prove one fact',
-          'The browser uses Circom and Groth16 to prove the threshold. The exact count, nightly durations and random salt stay in the tab.',
+          'Review a rule and prove it locally. Each rule needs a fresh proof. The exact count, nightly durations and salt stay in the tab.',
         ],
         [
           FileCheck2,
           'Review before sharing',
-          'A local verifier checks a one-use challenge and an Ed25519 signature over a commitment. The sample issuer is fictional. Its public fixture can be reused and its commitment is linkable.',
+          'The recipient checks the expected rule and challenge, and the signature over the record. The rewards service separately checks that its challenge is unused. Repeated requests can reveal information and the public fixture is linkable.',
         ],
         [
-          Ticket,
-          'Check the fine print',
+                  'Check the fine print',
           'A local text-ranking agent posts a bond and selects a coworking offer. It may overlook a condition. Accept the pass or challenge the terms.',
         ],
         [

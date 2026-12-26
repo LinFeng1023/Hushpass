@@ -1,16 +1,18 @@
 # Hushpass sleep proof
 
-This module proves that **at least five of seven durations are 420 minutes or more**. Every duration must be an integer from 0 to 1440. The threshold is a campaign rule with no medical interpretation.
+This module proves that **at least N of seven durations reach M minutes**, for independently selected public integers N in 1–7 and M in 1–1440. Every private duration must be an integer from 0 to 1440. The example rules have no medical interpretation.
 
-`sleep.circom` uses Circom 2.2.3, circomlib's range checks, comparisons and Poseidon, and Groth16 via snarkjs. The output has three public signals in this order.
+`sleep.circom` uses Circom 2.2.3, circomlib's range checks, comparisons and Poseidon, and Groth16 via snarkjs. The output has five public signals in this order.
 
 | Signal | Value |
 | --- | --- |
 | Commitment | Poseidon(salt, m0, …, m6) |
 | Session tag | Poseidon(challenge, salt) |
 | Challenge | The verifier's 128-bit value as a decimal string |
+| Minimum nights | N as a decimal string |
+| Minimum minutes | M as a decimal string |
 
-The proof reveals a pass, but omits the individual durations, the precise number of qualifying nights and the salt. A verifier must issue a fresh random challenge and consume it once. Checking a proof offline confirms the computation only. It cannot establish whether the challenge is fresh or has already been spent.
+The proof reveals a pass, but omits the individual durations, the precise number of qualifying nights and the salt. The rewards service issues a fresh random challenge and consumes it once. Checking offline verifies the selected rule and challenge when both are supplied independently. An offline check cannot establish whether a challenge is still fresh or has already been spent.
 
 ## Integration
 
@@ -19,14 +21,15 @@ Run `npm ci --prefix proof` and `npm test --prefix proof` from the repository ro
 ```js
 import { commit, prove, verify, getCommitment, closeProofWorkers } from "./proof/index.js"
 
-// An issuer signs this commitment together with the campaign and week.
+// An issuer signs this commitment with the source and week dates.
 const expected = await commit(minutes, salt)
 
 // The participant keeps minutes and salt local.
-const bundle = await prove(minutes, challenge, salt)
+const rule = { minNights: 5, minMinutes: 420 }
+const bundle = await prove(minutes, challenge, rule, salt)
 
 // The verifier independently checks the signature and verifies the bundle.
-const matches = await verify(bundle, challenge) && getCommitment(bundle) === expected
+const matches = await verify(bundle, challenge, rule) && getCommitment(bundle) === expected
 
 // Only at shutdown in a Node CLI or test runner.
 await closeProofWorkers()
@@ -36,7 +39,7 @@ Use separate cryptographically random 32-character lowercase hex strings for the
 
 ## Trust and privacy boundaries
 
-- The host app checks the issuer's Ed25519 signature outside the circuit. The proof covers the exact values behind the signed commitment. It makes no claim about sensor accuracy, personal identity, dates or genuine sleep. The signed example is a public synthetic fixture. Anyone can reuse it.
+- The host app checks the issuer's Ed25519 signature outside the circuit. The proof covers the exact values behind the signed commitment. The signature binds dates declared by the synthetic source. Neither the proof nor the signature establishes a trusted issuance time, sensor accuracy, personal identity or genuine sleep. The signed example is a public synthetic fixture. Anyone can reuse it.
 - The same signed commitment is recognizable across presentations even with different challenges. Avoid repeated presentations if unlinkability matters. A production deployment would need issuance, credential protection and a separate redemption policy.
 - Setup is local and single-party for this prototype. No production trust ceremony, independent audit or independent validation of sensor data has taken place.
 - The prover lazily loads the compressed WASM and proving key from the bundled JS module. The verifier uses the bundled verification key. Neither path needs an external proving service.

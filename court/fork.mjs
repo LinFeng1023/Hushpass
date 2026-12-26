@@ -26,7 +26,10 @@ try {
   const eligibility = await check(packet, { challenge, rule })
   assert.deepEqual(eligibility, { valid: true, signed: true })
   const receipt = hash(JSON.stringify(packet)).slice(2)
-  const report = (await choose('limited')).terms
+  const selection = await choose('limited')
+  assert.equal(selection.action, 'issue')
+  assert.equal(selection.eligibility, 'review')
+  const report = selection.terms
   const terms = JSON.stringify({ policy, report, receipt })
   await (await bond.connect(agent).submit(id, hash(report), '0x' + receipt)).wait()
   const fee = await bond.arbitrationCost()

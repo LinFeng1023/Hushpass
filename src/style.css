@@ -1374,3 +1374,304 @@ hr {
     margin-top: auto;
   }
 }
+
+.recordSeal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  align-items: center;
+  border-radius: 13px;
+  border: 1px solid #e5defa;
+  background: #f6f2ff;
+  font-size: 13px;
+}
+.recordSeal span, .recordSeal b, .recordSeal code {
+  display: block;
+}
+.recordSeal span {
+  color: #5a477f;
+}
+.recordSeal b {
+  margin-top: 2px;
+  color: var(--ink);
+}
+.sealMeta {
+  text-align: right;
+}
+.sealMeta code {
+  margin-top: 3px;
+  color: #4d3975;
+  font-size: 11px;
+}
+.chartCard .stats {
+  margin-top: 17px;
+  margin-bottom: 19px;
+}
+.requestBanner {
+  padding: 22px 17px 18px;
+  border-bottom: 1px solid #e5defa;
+  background: #f3efff;
+}
+.requestBanner > span {
+  display: block;
+  color: #523c7e;
+  font-size: 12px;
+  font-weight: 700;
+}
+.requestBanner h2 {
+  font-size: 24px;
+  margin: 5px 0;
+}
+.requestBanner p {
+  max-width: 32ch;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.presetRules, .ruleFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.presetRules {
+  margin-bottom: 13px;
+}
+.presetRules .secondary {
+  width: 100%;
+  justify-content: center;
+  font-size: 13px;
+}
+.presetRules .secondary[aria-pressed='true'] {
+  border-color: #846def;
+  color: #4e33a3;
+  background: #f4f0ff;
+}
+.ruleFields label, .challengeField, .requestImport label {
+  display: grid;
+  gap: 6px;
+  color: #4a4564;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ruleFields input, .challengeField input, .requestImport textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  padding: 7px 10px;
+  border: 1px solid #dcd7ed;
+  border-radius: 9px;
+  background: #fcfbff;
+  font: inherit;
+  color: var(--ink);
+}
+.privateResult {
+  margin: 12px 0;
+  color: #383150;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.verifierHead + .ruleFields,
+.challengeField,
+.requestActions,
+.rawProof {
+  margin-top: 14px;
+}
+.verifier > .action {
+  margin-top: 15px;
+}
+.verifier .result {
+  margin: 13px 0;
+  padding: 12px 14px;
+}
+.verifier .result p {
+  margin-top: 6px;
+}
+.compareActions {
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.rawProof summary {
+  cursor: pointer;
+  color: #4e33a3;
+  font-size: 13px;
+  font-weight: 650;
+}
+.rawProof textarea {
+  height: 180px;
+  margin: 9px 0 0;
+}
+.requestImport label + label {
+  margin-top: 12px;
+}
+.requestImport textarea {
+  min-height: 100px;
+}
+.reviewFlag {
+  display: block;
+  margin-top: 7px;
+  color: #5c3b1c;
+  font-size: 13px;
+}
+@media (max-width: 650px) {
+  .requestImportButton {
+    min-width: 34px;
+    padding: 0 8px;
+  }
+  .intro:has(.requestImportButton) .row {
+    position: static;
+  }
+}
+@media (max-height: 720px) and (min-width: 831px) {
+  .requestBanner {
+    padding-top: 15px;
+    padding-bottom: 13px;
+  }
+  .requestBody {
+    padding-top: 13px;
+  }
+  .verifier .ruleFields, .verifier .challengeField {
+    margin-top: 9px;
+  }
+  .verifier .result {
+    margin-bottom: 8px;
+  }
+}
+
+.credentialSummary {
+  margin-top: 7px;
+  color: #50486c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.evidenceSummary {
+  display: grid;
+  gap: 5px;
+  margin-top: 15px;
+}
+.evidenceSummary dt {
+  color: #543d9a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.evidenceSummary dd {
+  margin: 0 0 7px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.requestBanner {
+  border-radius: 14px 14px 0 0;
+}
+.requestBody .promise {
+  margin: 14px 0 11px;
+}
+@media (min-width: 831px) {
+  .reward {
+    align-self: start;
+  }
+  .terms {
+    flex: initial;
+  }
+  .terms hr {
+    margin: 0 0 14px;
+  }
+  .terms > .textbtn {
+    margin-bottom: 14px;
+  }
+}
+@media (max-height: 720px) and (min-width: 831px) {
+  header .wrap {
+    height: 59px;
+  }
+  .intro {
+    margin: 19px 0 19px;
+  }
+  .proofPanel, .terms {
+    padding: 19px 22px 17px;
+  }
+  .attest {
+    margin-top: 13px;
+    padding: 15px;
+  }
+  .attest h3 {
+    margin: 7px 0 10px;
+  }
+  .proofPanel .field {
+    margin-top: 12px;
+  }
+  .panelFoot {
+    margin-top: 13px;
+    padding-top: 11px;
+  }
+  .quote {
+    padding: 13px 15px;
+    margin-top: 14px;
+  }
+  .quote.issued {
+    margin: 9px 0 14px;
+  }
+  .quote p {
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .resolution .action {
+    margin-top: 0;
+  }
+  .resolution .ledger {
+    margin: 12px 0 13px;
+  }
+  .resolution .wide {
+    margin-top: 8px;
+    height: 39px;
+  }
+  .resolution .jumbo {
+    height: 38px;
+    width: 38px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+  .resolution .jumbo svg {
+    width: 23px;
+    height: 23px;
+  }
+  .payout {
+    padding: 12px 16px;
+    gap: 8px;
+    margin-top: 13px;
+  }
+  .resolution .micro,
+  .resolution .standalone {
+    margin-top: 10px;
+  }
+}
+
+@media (max-height: 600px) and (min-width: 831px) {
+  .intro {
+    margin: 13px 0 14px;
+  }
+  .rightCard .rewardBody {
+    padding-top: 12px;
+  }
+  .rightCard .rewardBody .ledger {
+    margin-top: 12px;
+    margin-bottom: 13px;
+  }
+  .terms {
+    position: relative;
+  }
+  .terms .evidenceLink {
+    position: absolute;
+    top: 28px;
+    right: 22px;
+  }
+  .terms > .row.spread {
+    justify-content: flex-end;
+  }
+  .resolution .standalone {
+    margin-top: 6px;
+  }
+  .resolution .micro {
+    margin-top: 5px;
+  }
+}

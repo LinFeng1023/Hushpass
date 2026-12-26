@@ -1,6 +1,6 @@
 # Hushpass agent bond
 
-A voucher can match the request closely yet require a five-day purchase. A user can challenge that condition without submitting nights, dates, a proof, or an issuer signature to jurors. Kleros adjudicates the promise and the actual terms. The agent accepts eligibility off-chain before delivery.
+A voucher can offer a full day with no purchase yet ask for a refundable deposit. A user can challenge whether that fits the promise without submitting nights, dates, a proof, or an issuer signature to jurors. Kleros adjudicates the promise and the actual terms. The agent accepts eligibility off-chain before delivery.
 
 ## Reproduce the checks
 
@@ -13,7 +13,7 @@ From the repository root after `npm run setup`, use Node.js 22.13+.
 | `npm run fork --prefix court` | Creates an ephemeral local fork of Arbitrum Sepolia and uses the deployed Kleros V2 contracts on that copy |
 | `npm run fork --prefix court -- --save` | Reruns the integration and refreshes [the saved run](examples/fork.json) after assertions pass |
 
-No command needs a private key or broadcasts a transaction. Repeating the fork generates a new challenge, proof, receipt and local transaction hash. A working public RPC with historical state is required. The saved log is evidence of a local integration check, with no corresponding public case or transaction. A public explorer could show an unrelated transaction or case for the same numeric ID.
+No command needs a private key or broadcasts a transaction. Repeating the fork generates a new challenge, proof, receipt and local transaction hash. A working public RPC with historical state is required. The saved historical log records the original purchase-condition voucher. It has no corresponding public case or transaction. A public explorer could show an unrelated transaction or case for the same numeric ID.
 
 ## What the fork exercises
 

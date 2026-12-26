@@ -3,7 +3,10 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
 import { closeProofWorkers, prove } from '../proof/index.js'
 import { check } from '../src/credential.js'
+import { ALTERNATE_RULE, DEFAULT_RULE } from '../proof/rule.js'
 import sample from '../src/data/sample.json' with { type: 'json' }
+import issuer from '../src/data/issuer.json' with { type: 'json' }
+import verificationKey from '../proof/verification-key.js'
 
 // Keep proof verification usable across machines with no web server or API.
 // The consumer receives a single HTML file with the public verification keys.
@@ -34,14 +37,22 @@ const html = `<!doctype html>
 <title>Hushpass · Offline verifier</title>
 <style>${css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`
 await writeFile(new URL('Hushpass-verify.html', output), html)
+await writeFile(new URL('verification-key.json', output), JSON.stringify(verificationKey, null, 2) + '\n')
+await writeFile(new URL('demo-issuer-public.jwk.json', output), JSON.stringify(issuer, null, 2) + '\n')
 try {
-  const challenge = randomBytes(16).toString('hex')
-  const bundle = await prove(sample.minutes, challenge, sample.salt)
-  const packet = { challenge, bundle, signature: sample.signature }
-  const result = await check(packet)
-  if (!result.valid || !result.signed) throw Error('Fixture did not verify')
-  await writeFile(new URL('signed-example.json', output), JSON.stringify(packet, null, 2) + '\n')
+  for (const [name, rule] of [
+    ['signed-example', DEFAULT_RULE],
+    ['signed-example-six-nights', ALTERNATE_RULE],
+  ]) {
+    const challenge = randomBytes(16).toString('hex')
+    const bundle = await prove(sample.minutes, challenge, rule, sample.salt)
+    const packet = { challenge, bundle, credential: sample.credential }
+    const result = await check(packet, { rule, challenge })
+    if (!result.valid || !result.signed) throw Error('Fixture did not verify')
+    await writeFile(new URL(name + '.json', output), JSON.stringify(packet, null, 2) + '\n')
+    await writeFile(new URL(name + '-request.json', output), JSON.stringify({ rule, challenge }, null, 2) + '\n')
+  }
 } finally {
   await closeProofWorkers()
 }
-console.log('Wrote submission/Hushpass-verify.html and submission/signed-example.json')
+console.log('Wrote the standalone verifier and two signed proof/request pairs to submission/')

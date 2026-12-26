@@ -18,14 +18,15 @@ import {
   FileUp,
   Fingerprint,
   FileJson,
-  CircleCheck,
   ListChecks,
   FileSearch,
   CheckCircle2,
   ArrowUpRight,
 } from 'lucide-react'
-import { Action, Chart, EditWeek, How, Modal, Payload, SourcePicker, TicketArt, Verify } from './components'
-import { demoDates, nightsMet } from './week'
+import { Action, Chart, EditWeek, How, Modal, Payload, RuleFields, SourcePicker, VerifierRequest, Verify } from './components'
+import { demoDates } from './week'
+import { ALTERNATE_RULE, DEFAULT_RULE, isRule, matchesRule, qualifyingNights, ruleText } from '../proof/rule.js'
+import { choose } from '../agent/index.mjs'
 import { api, save, randomChallenge } from './io'
 import sample from './data/sample.json'
 import fork from '../court/examples/fork.json'
@@ -33,14 +34,15 @@ import './style.css'
 
 const signed = { ...sample, dates: demoDates, source: 'Signed sample' }
 const headings = {
-  week: ['Sleep rewards', 'Turn a week of sleep into a free coworking day. Keep your nightly data private.'],
+  week: ['Sleep rewards', 'Use a previously signed sleep record to answer a new eligibility request.'],
   ready: ['Review your proof', 'See exactly what the rewards service will receive before you share.'],
-  practice: ['Your private proof', 'A valid calculation on an unsigned week. Nothing has been sent.'],
+  practice: ['Your private proof', 'A calculation on an unsigned week. None of your records have been sent.'],
+  external: ['Your private proof', 'Review and export a proof for the request you imported.'],
   offer: ['Review your pass', 'The agent selected an offer. Check its terms against the promise.'],
   disputed: ['Decide the dispute', 'Act as a simulated juror. Did the agent deliver what it promised?'],
   settled: ['Bond settlement', 'The contract allocated the bond. Withdraw to complete the local demo.'],
   paid: ['Settlement complete', 'The bond has been transferred on the local chain.'],
-  verify: ['Verify a proof', 'Check a Hushpass file in your browser. No sleep log or server required.'],
+  verify: ['Verify a proof', 'Check a proof against the recipient’s expected rule and challenge.'],
 }
 
 function PrivacyNote({ shared }) {
@@ -52,67 +54,69 @@ function PrivacyNote({ shared }) {
         <p>
           {shared
             ? 'The rewards service verified eligibility. The court only needs the promise, the offer and a receipt hash.'
-            : 'A zero-knowledge proof shows you met the goal without revealing when or how long you slept each night.'}
+            : 'You choose whether to share a proof. A missing proof reveals no result.'}
         </p>
       </div>
     </div>
   )
 }
 
-function Reward({ week, busy, generate, pick }) {
-  const count = nightsMet(week.minutes)
+function Reward({ week, rule, changeRule, request, clearRequest, busy, generate, pick, inventory, preview }) {
+  const valid = isRule(rule)
+  const count = valid ? qualifyingNights(week.minutes, rule) : 0
+  const passes = valid && count >= rule.minNights
+  const blocked = inventory === 'blocked' && !request && week.credential
   return (
     <section className="card reward">
-      <TicketArt />
-      <div className="rewardBody">
-        <div className="row spread">
-          <h3>Sleep goal</h3>
-          <span className={'pill ' + (count >= 5 ? 'green' : 'neutral')}>
-            {count >= 5 ? (
-              <>
-                <CircleCheck /> {week.signature ? 'Eligible' : 'Goal met'}
-              </>
-            ) : (
-              <>In progress</>
-            )}
-          </span>
-        </div>
-        <p>Sleep at least 7 hours on 5 of 7 nights.</p>
-        <div className="squares" aria-label={count + ' qualifying nights'}>
-          {week.minutes.map((m, i) => (
-            <div key={i} className={m >= 420 ? 'met' : ''} />
-          ))}
-        </div>
-        <div className="row spread goal">
-          <b>{count} of 7 nights</b>
-          <span>{count >= 5 ? 'Goal reached' : 5 - count + ' more needed'}</span>
-        </div>
+      <div className="requestBanner">
+        <span>2 · Verifier’s request</span>
+        <h2>Choose the eligibility rule</h2>
+        <p>{request ? 'Imported from an independent verifier.' : 'The activity publishes its rule after the record was signed.'}</p>
+      </div>
+      <div className="rewardBody requestBody">
+        {!request && (
+          <div className="presetRules">
+            {[DEFAULT_RULE, ALTERNATE_RULE].map((preset) => (
+              <button
+                className="secondary"
+                key={preset.minNights}
+                disabled={!!busy}
+                aria-pressed={matchesRule(rule, preset)}
+                onClick={() => changeRule(preset)}
+              >
+                {preset.minNights} nights × {preset.minMinutes / 60}h
+              </button>
+            ))}
+          </div>
+        )}
+        <RuleFields rule={rule} onChange={changeRule} disabled={!!request || !!busy} />
+        <p className="privateResult" role="status">
+          {valid ? (passes ? 'This record can answer the request.' : 'This record cannot answer this rule. Nothing will be sent.') : 'Choose 1–7 nights and 1–1440 minutes.'}
+        </p>
         <div className="promise row">
           <ShieldCheck />
-          <span>
-            <b>Agent guarantee</b> · No purchase required
-          </span>
+          <span><b>{request ? 'Independent verifier' : 'Fictional reward'}</b> · {request ? 'Export only' : 'Chiang Mai coworking'}</span>
         </div>
-        <Action busy={busy} onClick={generate} disabled={count < 5}>
-          <Fingerprint />
-          {week.signature ? 'Generate proof' : 'Generate practice proof'}
-          <ArrowRight />
-        </Action>
-        {week.signature ? (
-          <div className="micro row">
-            <LockKeyhole /> Generated privately in your browser
-          </div>
+        {blocked ? (
+          <Action busy={busy} onClick={preview}>See why no voucher can be issued <ArrowRight /></Action>
         ) : (
-          <button className="micro textbtn" onClick={pick}>
-            Unsigned week · Use signed sample to claim
-          </button>
+          <Action busy={busy} onClick={generate} disabled={!passes}>
+            <Fingerprint /> {week.credential ? 'Generate proof' : 'Generate practice proof'} <ArrowRight />
+          </Action>
+        )}
+        {request ? (
+          <button className="micro textbtn" onClick={clearRequest} disabled={!!busy}>Clear imported request</button>
+        ) : week.credential ? (
+          <div className="micro row"><LockKeyhole /> Proof generated in your browser</div>
+        ) : (
+          <button className="micro textbtn" onClick={pick}>Unsigned record · Use signed demo</button>
         )}
       </div>
     </section>
   )
 }
 
-function ProofPanel({ packet, open, practice, shared, verify }) {
+function ProofPanel({ packet, rule, open, practice, exportOnly, verify }) {
   return (
     <section className="card proofPanel">
       <div className="row spread">
@@ -123,28 +127,32 @@ function ProofPanel({ packet, open, practice, shared, verify }) {
           Sleep proof
         </h2>
         <span className="pill green">
-          <Check /> {shared ? 'Verified by service' : 'Verified locally'}
+          <Check /> Verified locally
         </span>
       </div>
       <div className="attest">
         <span>Proof of eligibility</span>
         <h3>
-          At least 5 of 7 nights
-          <br />
-          met the 7-hour goal.
+          {ruleText(rule)}
         </h3>
         <div className="row">
           <BadgeCheck />
-          {practice ? 'Self-reported · unsigned' : 'Signed by the demo issuer'}
+          {practice ? 'Self-reported · unsigned' : 'Same demo issuer signature as the original record'}
         </div>
+        {packet.credential && (
+          <p className="credentialSummary">
+            {packet.credential.source} · {packet.credential.weekStart} – {packet.credential.weekEnd}
+            <br />Signature {packet.credential.signature.slice(0, 10)}…
+          </p>
+        )}
       </div>
       <div className="field">
         <Eye />
         <div>
           <b>Visible to the verifier</b>
           <p>
-            Pass result, proof, session challenge, commitment, tag{practice ? '' : ' and sample signature'}.
-            Reused commitments can be linked.
+            The selected rule, proof, challenge, commitment and tag{practice ? '' : ', plus the signed source and week dates'}.
+            A reused commitment is linkable.
           </p>
         </div>
       </div>
@@ -163,7 +171,7 @@ function ProofPanel({ packet, open, practice, shared, verify }) {
           <Download /> Export proof
         </button>
       </div>
-      {practice && (
+      {exportOnly && (
         <button className="action" onClick={verify}>
           Open verifier <ArrowRight />
         </button>
@@ -184,17 +192,19 @@ function Terms({ session, selection, open }) {
       <div className="quote">
         <span>Agent’s promise</span>
         <p>{session.policy}</p>
+                          <p>You can decline the request. A missing proof does not indicate whether you met the rule.</p>
       </div>
       <div className="quote issued">
         <span>Delivered · {selection.title}</span>
         <p>{selection.terms}</p>
+        {selection.eligibility === 'review' && <strong className="reviewFlag">Review required · refundable deposit</strong>}
       </div>
       <button className="textbtn" onClick={() => open('scores')}>
         <ListChecks /> How the agent chose <ChevronRight />
       </button>
       <hr />
       <div className="row spread">
-        <button className="textbtn" onClick={() => open('evidence')}>
+        <button className="textbtn evidenceLink" onClick={() => open('evidence')}>
           <Scale /> Inspect evidence
         </button>
         <button className="textbtn" onClick={() => open('proof')}>
@@ -225,6 +235,10 @@ function Ledger({ bond, open }) {
 function App() {
   const [week, setWeek] = useState(signed)
   const [inventory, setInventory] = useState('limited')
+  const [rule, setRule] = useState(DEFAULT_RULE)
+  const [verifierRequest, setVerifierRequest] = useState(null)
+  const [packetRequest, setPacketRequest] = useState(null)
+  const [previewSelection, setPreviewSelection] = useState(null)
   const [modal, open] = useState('')
   const [step, setStep] = useState('week')
   const [verifier, setVerifier] = useState(location.hash === '#verify')
@@ -253,6 +267,9 @@ function App() {
     if (busy) return
     setWeek(next)
     setPacket(null)
+    setPacketRequest(null)
+    setVerifierRequest(null)
+    setPreviewSelection(null)
     setSession(null)
     setHistory([])
     setSelection(null)
@@ -281,21 +298,34 @@ function App() {
   }
   const generate = () =>
     run('Generating proof…', async () => {
+      if (!isRule(rule) || qualifyingNights(week.minutes, rule) < rule.minNights) {
+        throw Error('This record cannot answer the selected rule.')
+      }
       const { prove } = await import('../proof/index.js')
       const { check } = await import('./credential')
-      const active = week.signature ? await api('session', { inventory }) : { challenge: randomChallenge() }
+      const active = verifierRequest ?? (week.credential
+        ? await api('session', { inventory, rule })
+        : { challenge: randomChallenge(), rule })
+      if (active.selection?.action === 'refuse') {
+        setPreviewSelection(active.selection)
+        open('scores')
+        return
+      }
       const { challenge } = active
-      const bundle = await prove(week.minutes, challenge, week.salt)
-      const proof = { challenge, bundle, signature: week.signature ?? null }
-      const result = await check(proof)
-      if (!result.valid || (week.signature && !result.signed))
-        throw Error('Local proof or signature verification failed.')
+      const bundle = await prove(week.minutes, challenge, rule, week.salt)
+      const proof = { challenge, bundle, credential: week.credential ?? null }
+      const expected = { challenge, rule }
+      const result = await check(proof, expected)
+      if (!result.valid || (week.credential && !result.signed)) {
+        throw Error('Local proof or issuer signature verification failed.')
+      }
       setPacket(proof)
+      setPacketRequest(expected)
       if (active.bond) {
         setSession(active)
         update(active.bond, 'Bond posted')
       }
-      setStep(active.bond ? 'ready' : 'practice')
+      setStep(active.bond ? 'ready' : week.credential ? 'external' : 'practice')
     })
   const transact = (action, label, ruling) =>
     run(label, async () => {
@@ -317,20 +347,30 @@ function App() {
     })
   const last = step === 'paid' ? history.at(-2) : bond
   const switchToVerify = () => nav(true)
+  const shownSelection = selection ?? previewSelection
+  const previewAvailability = () => run('Checking inventory…', async () => {
+    setPreviewSelection(await choose(inventory))
+    open('scores')
+  })
   const modals = {
     source: ['Sleep data', <SourcePicker key="source" reset={() => reset()} apply={reset} week={week} />],
     edit: ['Edit sleep duration', <EditWeek key="edit" focus={focus} week={week} apply={reset} />],
     how: ['How Hushpass works', <How />],
+    request: ['Import verifier request', <VerifierRequest apply={(request) => {
+      setVerifierRequest(request)
+      setRule(request.rule)
+      open('')
+    }} />],
     settings: [
       'Demo settings',
       <>
         <p>
-          Choose what the local rewards agent can offer. It ranks the available vouchers by similarity to the
-          same promise.
+          The agent first checks the Chiang Mai day, duration and purchase requirements. A refundable deposit requires review.
         </p>
         {[
-          ['limited', 'Limited inventory', 'The closest match requires a purchase.'],
-          ['standard', 'Full inventory', 'Includes a genuinely free day pass.'],
+          ['limited', 'Limited inventory', 'Only the refundable-deposit pass survives the hard constraints.'],
+          ['standard', 'Full inventory', 'Includes a fully eligible day pass.'],
+          ['blocked', 'No eligible vouchers', 'All available vouchers fail a hard constraint.'],
         ].map(([id, label, desc]) => (
           <button
             key={id}
@@ -378,7 +418,14 @@ function App() {
           Only these three fields enter the evidence record. The receipt is a SHA-256 digest of the submitted
           proof packet.
         </p>
-        <Payload title="Voucher evidence" name="evidence" data={evidence} />
+        <dl className="evidenceSummary">
+          <dt>Promise</dt><dd>{evidence?.policy}</dd>
+          <dt>Voucher terms</dt><dd>{evidence?.report}</dd>
+          <dt>Proof receipt hash</dt><dd><code>{evidence?.receipt?.slice(0, 18)}…</code></dd>
+        </dl>
+        <details className="rawProof"><summary>See or export evidence JSON</summary>
+          <Payload title="Voucher evidence" name="evidence" data={evidence} />
+        </details>
       </>,
     ],
     ledger: [
@@ -400,20 +447,18 @@ function App() {
     scores: [
       'Agent decision',
       <>
-        <p>
-          {selection?.model}. The agent ranks available offers by similarity to the promise. A high score does
-          not guarantee compliance.
-        </p>
-        {selection?.offers.map((offer, i) => (
+        <p>{shownSelection?.model}. {shownSelection?.reason}</p>
+        {shownSelection?.offers.map((offer) => (
           <div key={offer.title} className="tx">
             <div className="row spread">
               <b>
-                {i === 0 ? 'Selected · ' : ''}
+                {offer.title === shownSelection.title ? 'Selected · ' : ''}
                 {offer.title}
               </b>
               <code>{offer.score.toFixed(4)}</code>
             </div>
             <p>{offer.terms}</p>
+            <p className="hint">{offer.eligibility} · {offer.reason}</p>
           </div>
         ))}
       </>,
@@ -424,6 +469,7 @@ function App() {
         <p>
           The interactive demo uses a local arbitrator to rehearse both rulings. A separate integration run
           tested dispute creation and evidence against real Kleros contracts on a local fork of {fork.source}.
+          The saved run uses the original voucher scenario.
         </p>
         <div className="result">
           <b className="row">
@@ -489,6 +535,9 @@ function App() {
                 <button className="secondary" disabled={!!busy} onClick={() => open('source')}>
                   <FileUp /> Import data
                 </button>
+                <button className="secondary requestImportButton" disabled={!!busy} onClick={() => open('request')}>
+                  Import request
+                </button>
                 <button
                   className="secondary gear"
                   aria-label="Demo settings"
@@ -516,13 +565,14 @@ function App() {
           </p>
         )}
         {verifier ? (
-          <Verify packet={packet} />
+          <Verify packet={packet} expected={packetRequest} />
         ) : (
           <div className="columns">
             <div className="left">
               {step === 'week' ? (
                 <Chart
                   week={week}
+                  rule={rule}
                   edit={(i) => {
                     if (!busy) {
                       setFocus(i)
@@ -539,24 +589,41 @@ function App() {
                 <ProofPanel
                   packet={packet}
                   open={open}
-                  practice={step === 'practice'}
+                  rule={packetRequest.rule}
+                  practice={!packet.credential}
+                  exportOnly={step === 'practice' || step === 'external'}
                   verify={switchToVerify}
                 />
               )}
               <PrivacyNote shared={!!selection} />
             </div>
             {step === 'week' ? (
-              <Reward week={week} busy={busy} generate={generate} pick={() => reset()} />
+              <Reward
+                week={week}
+                rule={rule}
+                changeRule={setRule}
+                request={verifierRequest}
+                clearRequest={() => setVerifierRequest(null)}
+                busy={busy}
+                generate={generate}
+                pick={() => reset()}
+                inventory={inventory}
+                preview={previewAvailability}
+              />
             ) : (
               <section className="card rightCard">
-                {step === 'ready' || step === 'practice' ? (
+                {step === 'ready' || step === 'practice' || step === 'external' ? (
                   <>
-                    <TicketArt />
+                    <div className="requestBanner">
+                      <span>{step === 'ready' ? '3 · Holder’s choice' : 'Ready to export'}</span>
+                      <h2>{step === 'ready' ? 'Share only with consent' : 'Your proof stays here'}</h2>
+                    </div>
                     <div className="rewardBody">
                       {step === 'ready' ? (
                         <>
                           <h3>Reward promise</h3>
                           <p>{session.policy}</p>
+                          <p>You can decline the request. A missing proof does not indicate whether you met the rule.</p>
                           <Ledger bond={bond} open={open} />
                           <Action busy={busy} onClick={() => transact('claim', 'Checking proof…')}>
                             Share proof &amp; claim <ArrowRight />
@@ -564,6 +631,11 @@ function App() {
                           <div className="micro row">
                             <ShieldCheck /> Local rewards service · simulated ETH
                           </div>
+                        </>
+                      ) : step === 'external' ? (
+                        <>
+                          <p>Export the proof file and hand it to the recipient when you are ready.</p>
+                          <button className="action" onClick={() => save('proof', packet)}><Download /> Export for verifier</button>
                         </>
                       ) : (
                         <>
@@ -611,8 +683,8 @@ function App() {
                         </span>
                         <h2>Kleros · Case #{bond.disputeId}</h2>
                         <p>
-                          Simulated ruling on a local EVM. Award the bond to the participant if any promised
-                          condition was missed.
+                          Simulated ruling on a local EVM. Does a refundable 500 THB deposit still satisfy the promised
+                          free day? Decide which side receives the bond.
                         </p>
                         <Ledger bond={bond} open={open} />
                         <Action busy={busy} onClick={() => transact('rule', 'Applying ruling…', 2)}>
@@ -672,6 +744,11 @@ function App() {
                             Withdraw bond <ArrowRight />
                           </Action>
                         )}
+                        {step === 'paid' && (
+                          <button className="textbtn standalone" onClick={() => open('fork')}>
+                            <Scale /> Kleros integration <ArrowUpRight />
+                          </button>
+                        )}
                         <div className="micro row">
                           Simulated ETH · {step === 'paid' ? 'transferred' : 'available to withdraw'}
                         </div>
@@ -687,9 +764,9 @@ function App() {
           <div>
             Hushpass <span>·</span> ETHChiangmai 2026
           </div>
-          <button onClick={() => open('fork')}>
+          {step !== 'paid' && <button onClick={() => open('fork')}>
             <Scale /> Kleros integration <ArrowUpRight />
-          </button>
+          </button>}
         </footer>
       </main>
       {modal && (

@@ -17,14 +17,16 @@ export function rewards(court) {
     if (route === 'session') {
       const { inventory, rule } = data
       requireThat(
-        Object.keys(data).length === 2 && ['limited', 'standard'].includes(inventory),
+        Object.keys(data).length === 2 && ['limited', 'standard', 'blocked'].includes(inventory),
         'Unknown offer set.',
       )
       requireThat(isRule(rule), 'Choose 1–7 nights and 1–1440 minutes.')
+      const selection = await choose(inventory)
+      if (selection.action === 'refuse') return { selection }
       const token = randomBytes(24).toString('hex')
       const challenge = randomBytes(16).toString('hex')
       const bond = await court.post('0x' + sha(policy))
-      sessions.set(token, { challenge, inventory, rule, bond })
+      sessions.set(token, { challenge, selection, rule, bond })
       if (sessions.size > 200) sessions.delete(sessions.keys().next().value)
       return { token, challenge, rule, policy, bond }
     }
@@ -40,7 +42,7 @@ export function rewards(court) {
           const result = await check(data.packet, { challenge, rule: item.rule })
           requireThat(result.valid && result.signed, 'A valid proof for this session rule and a demo issuer signature are required.')
           const receipt = sha(JSON.stringify(data.packet))
-          const selection = await choose(item.inventory)
+          const { selection } = item
           item.bond = await court.submit(bond.id, '0x' + sha(selection.terms), receipt)
           item.evidence = { policy, report: selection.terms, receipt }
           return { bond: item.bond, selection, evidence: item.evidence }

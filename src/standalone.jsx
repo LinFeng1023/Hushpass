@@ -25,7 +25,7 @@ function Offline() {
           <div>
             <h1>Verify a sleep proof</h1>
             <p>
-              Open a Hushpass proof file. This page works offline and has no access to the original sleep log.
+              Choose the expected rule and challenge, then open a proof file. Verification runs on this device.
             </p>
           </div>
         </div>

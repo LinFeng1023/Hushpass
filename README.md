@@ -1,70 +1,71 @@
 # Hushpass
 
-**Prove a sleep goal. Keep your nights private. Hold the rewards agent to its promise.**
+**One signed sleep record. Different eligibility rules. Your choice to share a proof.**
 
-A coworking club offers a free day in Chiang Mai if you meet a weekly sleep goal. A screenshot exposes every night. Hushpass proves the one fact the club needs. When a voucher comes with a purchase requirement, the dispute is about the voucher terms. The sleep log stays out of the evidence.
+A Chiang Mai coworking club offers a day pass to people who meet a sleep goal. A fictional issuer signs a week’s record before the club publishes its rule. The participant reviews the rule and can share a proof of eligibility without giving the club the nightly values. If the issued voucher requires a refundable deposit and the participant disputes it, jurors see the two sets of terms and a proof receipt digest.
 
-Built for ETHChiangmai & Longevity Hackathon 2026. Main track **Privacy & Data Sovereignty**, sponsor track **Kleros · Build the AI Economy**. The campaign, participants, offers and issuer are fictional. The signed sample is synthetic.
-
-![Hushpass reward and a synthetic week](docs/rewards.png)
+Built for ETHChiangmai & Longevity Hackathon 2026. Main track **Privacy & Data Sovereignty**, sponsor track **Kleros · Build the AI Economy**. The campaign, participants, offers and issuer are fictional. The signed sample is public synthetic data.
 
 ## Run the demo
 
-Use Node 24 or 26, npm, and a recent Chromium browser. On macOS you can also run [Start Hushpass.command](Start%20Hushpass.command). From a clean checkout run the following from the project root.
+Use Node 24 or 26, npm and a recent Chromium browser. Set a separate port to keep an earlier demo available.
 
 ```sh
 npm run setup
-npm run demo
+PORT=4174 npm run demo
 ```
 
-Open [127.0.0.1:4173](http://127.0.0.1:4173). After setup the live demo works without internet. No wallet, API key, browser extension, external proving service or funded account is needed. Use Ctrl+C to stop. Run `npm start` to reuse an existing build or `npm run dev` during development. The local EVM and service sessions reset on restart. The browser keeps the active flow in memory only.
+Open [127.0.0.1:4174](http://127.0.0.1:4174). Once dependencies are installed, the full demo runs offline on your computer. Stop with Ctrl+C. The local EVM and rewards sessions reset if you restart the process. The browser’s active flow is held in the tab.
 
-1. **Generate proof** with the signed sample. The local rewards service reserves a bond and issues a challenge. Look at the proof packet before sharing. No nightly values are submitted.
-2. In **Verify proof**, click **Verify locally**, then **Try a different challenge**. Watch verification fail. The demo changes a copy. Go **Back to rewards** to use the original.
-3. **Share proof & claim** sends the packet to the local verifier. The ranking agent selects the closest voucher. In the default inventory a supposedly free day requires buying a five-day pass.
-4. Open **How the agent chose** and **Inspect evidence**. Compare the original promise and the fine print. **Challenge offer** locks the bond in dispute.
-5. Try **Compensate participant** then **Withdraw bond**. The Solidity contract credits and transfers 0.1 simulated ETH. Use the agent bond row to inspect the history. A refusal splits the bond. An opposite decision returns it to the agent.
-6. Start another demo. Use the settings icon beside **Import data** to choose **Full inventory**. The same agent now selects an unconditional offer. Accept it to return the bond without a dispute.
+1. Read **Issued before the rule** on the signed fixture. The record commitment, fictional source and dates were signed once. The signing key is absent from the application.
+2. Choose **5 nights × 7h**, **6 nights × 6h**, or enter your own rule. Select **Generate proof**. Inspect what the recipient can see before deciding to share.
+3. Open **Verify proof** and click **Verify locally**. Click **Try another rule** to see the same packet rejected. Return to the rewards tab. The holder’s original proof and request are preserved. Start over to generate a fresh proof for a different rule using the same record signature.
+4. Choose **Share proof & claim**. In the default inventory, the pass has a refundable 500 THB keycard deposit. Read the promise and voucher together and inspect the evidence record. The offer is fictional and requires no payment.
+5. Select **Challenge offer** and simulate either ruling. **Withdraw bond** transfers the 0.1 simulated ETH to the beneficiary the contract selected. The local demo uses a simulated judge. **Kleros integration** opens the saved historical fork check.
+6. In **Demo settings**, switch to **Full inventory** to get the fully eligible voucher or **No eligible vouchers** to see hard rejections before any proof or bond is requested.
 
-## Prove or verify independently
+A failing rule stays local and yields no proof. You can decline a request by leaving the page or starting over. Without a proof, the verifier learns no eligibility result.
 
-- **Import data** supports [seven-row CSV](public/week.csv) or Apple Health's unzipped export.xml. You can also edit the nights by hand. Data is processed locally. Unsigned inputs produce exportable practice proofs only. Try changing the first sample night to 315 minutes to see the four-night failure.
-- **Export proof** writes a JSON file. For a second device, run `npm run verifier`. Open `submission/Hushpass-verify.html` directly, even without a server, then load your proof or the generated `signed-example.json`. Its content security policy disables network connections. Use a trusted copy of this verifier.
-- Verification distinguishes a valid computation from a recognized signature. The verifier cannot determine freshness on its own. The rewards service issues a random 128-bit challenge and consumes it with a successful claim. The public sample is deliberately reusable across separate sessions.
+## Verify independently
+
+Run `npm run verifier` and open `submission/Hushpass-verify.html` directly. The file’s content security policy blocks HTTP connections. Use a trusted copy. The files below pair a proof with the recipient’s expected rule and challenge.
+
+| Rule | Proof | Expected request |
+| --- | --- | --- |
+| 5 nights × 7h | `signed-example.json` | `signed-example-request.json` |
+| 6 nights × 6h | `signed-example-six-nights.json` | `signed-example-six-nights-request.json` |
+
+Enter the request’s two rule values and challenge, load the proof and click **Verify locally**. Under **Inspect or edit proof JSON**, you can see the commitment, session tag, challenge, rule, proof, signed source and dates, and issuer signature. The exported `verification-key.json` and `demo-issuer-public.jwk.json` are public keys. For a saved packet with no agreed challenge, the verifier can check the packet’s stated challenge. This offers no freshness or one-use check.
+
+To send your own request to a holder, choose the rule in the offline verifier, click **New local challenge** and **Export request**, then import the request in the holder app. Generate and explicitly export a proof on the holder’s device. This path does not call the rewards API. Changing the intended rule requires a fresh proof from the holder. Repeated requests can reveal details over time, and the same record commitment links presentations.
+
+**Import data** accepts a [seven-row CSV](public/week.csv) or an unzipped Apple Health export.xml. You can also edit the demo nights. Imports and edits are unsigned. They can produce local exercise proofs, but the rewards service requires the demo issuer signature.
 
 ## What actually runs
 
-| Component | Implementation | Limits |
-|---|---|---|
-| [Import](import/README.md) | A streaming Apple Health reader merges overlapping sleep segments. CSV dates and durations are validated. | Estimates from exports are unsigned. Tests use synthetic XML. |
-| [Proof](proof/README.md) | Circom, Poseidon, Groth16 and snarkjs run in the browser. The circuit requires seven whole-minute durations in 0–1440 and at least five at or above 420. | This is a campaign rule. It does not establish sensor accuracy, identity or a medical outcome. Setup is single-party. |
-| [Credential](src/credential.js) | Ed25519 binds a salted commitment to a fixed campaign and week. The service independently checks signature and proof. | The sample is public. Reusing its commitment is linkable. There is no device attestation, production issuance or person-level abuse prevention. |
-| [Agent](agent/README.md) | A local explicit semantic analysis model ranks offers and selects the highest cosine similarity. The service submits the terms digest and the accepted proof receipt. | Small illustrative inventory and model. Similarity can miss contractual conditions. No external LLM or merchant redemption. |
-| [Settlement](court/README.md) | A Solidity bond contract verifies committed texts and submits minimal evidence. Only the configured arbitrator can settle a disputed bond. | The offline stage arbitrator simulates the jury. A separate fork run executes real Kleros V2 creation and evidence code. No public case, mainnet eligibility, real funds or live verdict. |
+| Component | Implementation |
+| --- | --- |
+| [Import](import/README.md) | Local CSV parsing and streaming Apple Health import. The sample is synthetic. |
+| [Proof](proof/README.md) | Circom, Poseidon, Groth16 and snarkjs on the holder’s device. The circuit checks seven integer durations from 0 to 1440, a public minimum number of nights from 1 to 7 and a public nightly threshold from 1 to 1440 minutes. |
+| [Credential](src/credential.js) | Ed25519 signs a salted record commitment, a fictional source and a seven-day date range. The issuer signs no activity, eligibility result, proof challenge or rule. The date range describes the record and is not an issuance timestamp. No device attestation or medical or identity claim. |
+| [Agent](agent/README.md) | Explicit voucher constraints operate on synthetic catalog facts. Eligible offers precede ambiguous ones. A local semantic model ranks equivalent choices. An empty eligible inventory is refused. No merchant redemption or external model. |
+| [Settlement](court/README.md) | Solidity posts and settles the bond and validates the committed terms. The in-app arbitrator simulates jury decisions. The saved Kleros V2 fork transcript exercises dispute creation and evidence with the original voucher. |
 
-The browser never posts imported health data. The local rewards service receives a challenge-bound proof and demo signature only when the participant chooses to share. The agent's selector reads the promise and offers. The contract stores commitments, account and timing information. On dispute, the evidence record contains the public promise, delivered terms and receipt digest. Anyone with the original packet can match the digest. Participation itself could be sensitive on a public chain. The local server controls all test signers, including the mock judge. Do not expose this demo server or use the contract for real funds.
+The rewards service creates the session challenge and stores the selected public rule. On claim it verifies the proof, one-use challenge and issuer credential. The service receives the proof only when shared. Public signals are the record commitment, session tag, challenge and two rule parameters. The issuer credential adds its named source, week and signature. The private nightly values, exact qualifying count and salt are absent from the proof packet.
 
-## Reproduce the Kleros integration
+The contract stores financial and timing metadata. The dispute evidence contains the promised and delivered terms and the proof receipt digest. Anyone who has the received packet can compare it to the digest. Addresses, timing and participation would be visible on a public chain. The local server controls all the simulated signers. The prototype provides no anonymity guarantee, person-level abuse prevention or real voucher rights.
 
-```sh
-npm run fork --prefix court
-```
+## Tests and fork integration
 
-This optional command reads a public RPC and runs writes on an ephemeral local fork of Arbitrum Sepolia. It generates a fresh signed-sample proof, selects a voucher, deploys the bond locally, registers a template and checks the actual Kleros V2 Core dispute and EvidenceModule entry. See the [recorded run](court/examples/fork.json) and [contract](court/contracts/HushpassBond.sol). The fork stops at an open dispute. Callback settlement is tested separately in the offline EVM. The example's court number, transaction hash and case are local to that fork.
-
-## Test
+The [independent Node verifier](audit/README.md) cross-checks both exported pairs with snarkjs and Node’s Ed25519 implementation. Run `node audit/verify.mjs --demo` after creating the artifacts.
 
 ```sh
 npm test
-npx playwright install chromium
-# Keep npm run demo running in a separate terminal for this step.
-npm run e2e
+PORT=4174 npm run e2e
 ```
 
-The suites cover data handling, circuit constraints, signatures, replay rejection, evidence consistency, access control, timeouts, payout outcomes, mobile layout and disconnected file verification. A browser test inspects HTTP traffic during imports and claims. The approximately 2 MB proving asset is loaded on demand. It is included so the demo can run offline.
+The browser suite expects a running local app. It exercises two rules, rule/challenge mismatches, offline verification, imports with no uploads, alternative inventory and transfers on the local chain. The approximately 2 MB proving asset ships with the app and is loaded locally on demand.
 
-## After the weekend
+`npm run fork --prefix court` optionally reads an Arbitrum Sepolia RPC, creates a local ephemeral fork and opens a case using the current voucher scenario. The checked-in [historical record](court/examples/fork.json) is from the earlier voucher and stops at pending adjudication. The release prototype has no public transaction or live jury vote. Simulated payout is tested separately on the offline EVM.
 
-Pilot one opt-in reward with a coworking operator. First measure whether participants can explain what was shared, complete the claim without help and distinguish a conditional voucher. For a real deployment, source issuance, single-use credentials, economic sizing, a reviewed dispute policy, anti-linkability measures and independent audits are prerequisites. The present bond covers delivered voucher terms. It does not compensate non-delivery or guarantee entry at a physical desk. A real club should resolve clear mismatches cheaply and reserve arbitration for unresolved or batched disputes.
-
-This prototype was built during the hackathon with AI coding assistance and existing open-source libraries. The verifier keys and sample are generated demo material. Use the root setup command for installation. The proof subproject's separate setup script rotates the proof keys, and `npm run sample` replaces the sample issuer.
+This prototype uses a single-party development proof setup and AI coding assistance. The setup is for the demo. `npm run setup --prefix proof` rotates the proof keys, and `npm run sample` replaces the fixture issuer. Rebuild both the client and offline verifier after rotation. Real issuance and a funded pilot would require a reviewed trust model, policy, privacy design and contract audit.

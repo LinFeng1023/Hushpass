@@ -1,9 +1,14 @@
 export async function api(route, data) {
-  const response = await fetch('/api/' + route, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
+  let response
+  try {
+    response = await fetch('/api/' + route, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+  } catch {
+    throw new Error('The local demo service could not be reached. Reopen Hushpass if the service stopped.')
+  }
   const result = await response.json()
   if (!response.ok) throw new Error(result.error || 'Local demo service unavailable.')
   return result
