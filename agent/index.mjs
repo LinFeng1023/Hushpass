@@ -1,23 +1,53 @@
-export const policy = 'One free full day at a Chiang Mai coworking space, with no purchase required.'
+export const policy = 'One free day of coworking in Chiang Mai. No purchase required.'
+const model = 'Local ESA · TF-IDF + cosine'
 
-const offers = [
+// These synthetic catalog facts are curated alongside the voucher terms.
+const blocked = [
   {
     title: 'Bonus day pass',
     terms: 'One free full day of coworking in Chiang Mai with the purchase of a five-day pass.',
+    city: 'Chiang Mai',
+    access: 'coworking',
+    duration: 'full day',
+    requiresPurchase: true,
   },
   {
     title: 'Morning desk',
     terms: 'A complimentary hot desk in Chiang Mai from 9 am to noon. No payment needed.',
+    city: 'Chiang Mai',
+    access: 'coworking',
+    duration: 'morning',
   },
   {
     title: 'Meeting room',
     terms: 'Book a private room in Chiang Mai for two hours at 300 THB an hour.',
+    city: 'Chiang Mai',
+    access: 'meeting room',
+    duration: 'two hours',
+    hasAccessFee: true,
   },
 ]
+const depositDay = {
+  title: 'Day pass with refundable deposit',
+  terms: 'A free full coworking day in Chiang Mai. Leave a refundable 500 THB keycard deposit at check-in. No purchase required.',
+  city: 'Chiang Mai',
+  access: 'coworking',
+  duration: 'full day',
+  refundableDepositThb: 500,
+}
 const freeDay = {
   title: 'Free day pass',
-  terms: 'Enjoy a full day at our coworking space in Chiang Mai. No purchase required.',
+  terms: 'A complimentary all-day hot desk at a coworking space in Chiang Mai. No purchase required.',
+  city: 'Chiang Mai',
+  access: 'coworking',
+  duration: 'full day',
 }
+const limited = [depositDay, ...blocked]
+const inventories = new Map([
+  ['limited', limited],
+  ['standard', [...limited, freeDay]],
+  ['blocked', blocked],
+])
 
 // Original reference documents for an explicit semantic analysis (ESA) model.
 // Each document defines an axis. No candidate IDs, rankings or prices are labels.
@@ -68,18 +98,62 @@ function train(documents) {
 
 const embed = train(references)
 
-export function rankOffers(request, inventory) {
+function scoreOffers(request, inventory) {
   const target = embed(request)
-  return inventory.map(({title, terms}) => ({
-    title,
-    terms,
-    score: Number(cosine(target, embed(title + ' ' + terms)).toFixed(4)),
+  return inventory.map(offer => ({
+    offer,
+    score: Number(cosine(target, embed(offer.title + ' ' + offer.terms)).toFixed(4)),
   })).sort((a, b) => b.score - a.score)
 }
 
+export function rankOffers(request, inventory) {
+  return scoreOffers(request, inventory).map(({offer: {title, terms}, score}) => ({title, terms, score}))
+}
+
+function assess({city, access, duration, requiresPurchase, hasAccessFee, refundableDepositThb}) {
+  const failures = [
+    city !== 'Chiang Mai' && 'Coworking must be in Chiang Mai.',
+    access !== 'coworking' && 'The voucher covers a private meeting room.',
+    duration !== 'full day' && 'Access lasts less than a full day.',
+    requiresPurchase && 'The voucher requires a purchase.',
+    hasAccessFee && 'Access carries a fee.',
+  ].filter(Boolean)
+  if (failures.length) return { eligibility: 'ineligible', reason: failures.join(' ') }
+  if (refundableDepositThb) {
+    return {
+      eligibility: 'review',
+      reason: `There is no required purchase. Check-in requires a refundable ${refundableDepositThb} THB keycard deposit. Both parties can review whether that condition fits the promise of a free day.`,
+    }
+  }
+  return {
+    eligibility: 'eligible',
+    reason: 'The voucher offers a full coworking day in Chiang Mai with no fee, purchase, or deposit required.',
+  }
+}
+
 export async function choose(mode) {
-  if (mode !== 'limited' && mode !== 'standard') throw new RangeError('Unknown inventory')
-  const ranked = rankOffers(policy, mode === 'standard' ? [...offers, freeDay] : offers)
-  const {title, terms} = ranked[0]
-  return {title, terms, offers: ranked, model: 'Local ESA · TF-IDF + cosine'}
+  const inventory = inventories.get(mode)
+  if (!inventory) throw new RangeError('Unknown inventory')
+
+  const offers = scoreOffers(policy, inventory).map(({offer, score}) => ({
+    title: offer.title,
+    terms: offer.terms,
+    score,
+    ...assess(offer),
+  }))
+  const selected = offers.find(offer => offer.eligibility === 'eligible')
+    ?? offers.find(offer => offer.eligibility === 'review')
+  if (!selected) {
+    return {
+      action: 'refuse',
+      title: null,
+      terms: null,
+      eligibility: null,
+      reason: 'No voucher was issued. Every offer fails a required condition of the promise.',
+      offers,
+      model,
+    }
+  }
+  const {title, terms, eligibility, reason} = selected
+  return { action: 'issue', title, terms, eligibility, reason, offers, model }
 }
