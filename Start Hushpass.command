@@ -9,7 +9,8 @@ if ! command -v node >/dev/null; then
   print "Install Node.js 24 or 26, then reopen this file."
   exit 1
 fi
-url="http://127.0.0.1:${PORT:-4173}"
+export PORT="${PORT:-4174}"
+url="http://127.0.0.1:$PORT"
 is_ready() {
   curl --noproxy '*' -sf --max-time 1 "$url" | grep -q '<title>Hushpass'
 }
