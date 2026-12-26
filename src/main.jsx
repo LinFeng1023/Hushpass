@@ -39,7 +39,7 @@ const headings = {
   practice: ['Your private proof', 'A calculation on an unsigned week. None of your records have been sent.'],
   external: ['Your private proof', 'Review and export a proof for the request you imported.'],
   offer: ['Review your pass', 'The agent selected an offer. Check its terms against the promise.'],
-  disputed: ['Decide the dispute', 'Act as a simulated juror. Did the agent deliver what it promised?'],
+  disputed: ['Decide the dispute', 'Review the voucher before choosing a ruling on the local demo chain.'],
   settled: ['Bond settlement', 'The contract allocated the bond. Withdraw to complete the local demo.'],
   paid: ['Settlement complete', 'The bond has been transferred on the local chain.'],
   verify: ['Verify a proof', 'Check a proof against the recipient’s expected rule and challenge.'],
@@ -192,7 +192,6 @@ function Terms({ session, selection, open }) {
       <div className="quote">
         <span>Agent’s promise</span>
         <p>{session.policy}</p>
-                          <p>You can decline the request. A missing proof does not indicate whether you met the rule.</p>
       </div>
       <div className="quote issued">
         <span>Delivered · {selection.title}</span>
@@ -217,18 +216,89 @@ function Terms({ session, selection, open }) {
 
 function Ledger({ bond, open }) {
   return (
-    <button className="ledger" onClick={() => open('ledger')}>
-      <span className="square">
-        <LockKeyhole />
-      </span>
+    <button className="ledger" aria-label="View local transactions" onClick={() => open('ledger')}>
+      <span className="square"><LockKeyhole /></span>
       <div>
-        <b>Agent bond · {bond.bondEth} ETH</b>
-        <span>
-          Local EVM · {bond.status} · #{bond.id}
-        </span>
+        <b>View local transactions</b>
+        <span>{bond.bondEth} ETH bond · {bond.status} · #{bond.id}</span>
       </div>
       <ChevronRight />
     </button>
+  )
+}
+
+function RulingPanel({ bond, selection, busy, open, decide }) {
+  const choices = [
+    { ruling: 2, decision: 'Promise unmet', receiver: 'Participant', other: 'Agent', button: 'Rule for participant' },
+    { ruling: 1, decision: 'Promise met', receiver: 'Agent', other: 'Participant', button: 'Rule for agent' },
+  ]
+  return (
+    <div className="rulingPanel">
+      <div className="row rulingMode"><Scale /> Local simulated judge · Case #{bond.disputeId}</div>
+      <h2>{selection.eligibility === 'review'
+        ? 'Does a refundable deposit count as free?'
+        : 'Did the voucher satisfy the promise?'}</h2>
+      <p className="rulingHelp">Preview each simulated payout. This case can be ruled once. No wallet needed.</p>
+      <div className="rulingChoices" role="group" aria-label="Ruling previews">
+        {choices.map(({ ruling, decision, receiver, other, button }) => (
+          <section key={ruling} className="rulingChoice" aria-label={decision}>
+            <h3>{decision}</h3>
+            <div className="rulingAmount"><span>{receiver} receives</span><b>{bond.bondEth} ETH</b></div>
+            <span className="rulingZero">{other} receives 0 ETH</span>
+            <button className="secondary rulingButton" disabled={!!busy} onClick={() => decide(ruling)}>
+              {button}
+            </button>
+          </section>
+        ))}
+      </div>
+      <Ledger bond={bond} open={open} />
+      <button className="textbtn splitRuling" disabled={!!busy} onClick={() => decide(0)}>
+        Refuse to rule · split equally
+      </button>
+    </div>
+  )
+}
+
+function Settlement({ bond, paid, busy, open, withdraw, restart }) {
+  const payout = paid
+    ? bond.events.filter((event) => event.name === 'Withdrawn').map((event) => ({
+        party: event.recipient === bond.user ? 'Participant' : 'Agent',
+        amount: event.amountEth,
+      }))
+    : [
+        { party: 'Participant', amount: bond.userCreditEth },
+        { party: 'Agent', amount: bond.agentCreditEth },
+      ]
+  const result = bond.ruling === 2 ? 'Participant wins'
+    : bond.ruling === 1 ? 'Agent wins'
+      : bond.ruling === 0 ? 'Bond split' : 'Pass accepted'
+  return (
+    <>
+      <span className="square jumbo success"><CheckCircle2 /></span>
+      <h2>{paid ? 'Transfer confirmed' : result}</h2>
+      <p>{bond.ruling === null
+        ? 'The participant accepted the voucher.'
+        : `Local case #${bond.disputeId} · ${result}. ${paid ? 'Withdrawal mined.' : 'The contract credited the bond.'}`}</p>
+      <div className="payout" role="group" aria-label={paid ? 'Confirmed bond transfers' : 'On-chain bond credits'}>
+        {payout.map(({ party, amount }) => (
+          <div key={party} className="row spread">
+            <span>{party}</span><b>{amount} ETH</b>
+          </div>
+        ))}
+      </div>
+      <Ledger bond={bond} open={open} />
+      {paid ? (
+        <>
+          <button className="action" onClick={restart}><RotateCcw /> New demo</button>
+          <button className="textbtn standalone" onClick={() => open('fork')}>
+            <Scale /> Kleros integration <ArrowUpRight />
+          </button>
+        </>
+      ) : (
+        <Action busy={busy} onClick={withdraw}>Withdraw bond <ArrowRight /></Action>
+      )}
+      <div className="micro row">Simulated ETH · {paid ? 'transferred' : 'available to withdraw'}</div>
+    </>
   )
 }
 
@@ -345,7 +415,6 @@ function App() {
         ],
       )
     })
-  const last = step === 'paid' ? history.at(-2) : bond
   const switchToVerify = () => nav(true)
   const shownSelection = selection ?? previewSelection
   const previewAvailability = () => run('Checking inventory…', async () => {
@@ -432,13 +501,25 @@ function App() {
       'Local transactions',
       <>
         <p>
-          In-memory EVM · chain 31337. The Kleros callback in this demo comes from a test arbitrator. Each row
-          records a contract transaction.
+          In-memory EVM · chain 31337. The local test arbitrator calls the settlement contract. Newest activity first.
         </p>
-        {history.map((h) => (
+        {history.toReversed().map((h) => (
           <div className="tx" key={h.txHash}>
             <b>{h.action}</b>
             <code>{h.txHash}</code>
+            {h.events.map((event) => (
+              <div key={event.name + event.txHash} className="transactionEvent">
+                <p>{
+                  event.name === 'Withdrawn'
+                    ? `Withdrawn · ${event.amountEth} ETH to ${event.recipient === h.user ? 'participant' : 'agent'}`
+                    : event.name === 'Settled'
+                      ? `Settled · participant ${event.userCreditEth} ETH · agent ${event.agentCreditEth} ETH`
+                      : `Ruling callback · case #${event.disputeId} · ruling ${event.ruling}`
+                }</p>
+                {event.name === 'Withdrawn' && <code>{event.recipient}</code>}
+                {event.txHash !== h.txHash && <code>{event.txHash}</code>}
+              </div>
+            ))}
           </div>
         ))}
         <Payload title="Transaction history" data={history} name="ledger" />
@@ -683,82 +764,22 @@ function App() {
                         <p className="micro">Challenge fee · {bond.feeEth} simulated ETH</p>
                       </>
                     ) : step === 'disputed' ? (
-                      <>
-                        <span className="square jumbo">
-                          <Scale />
-                        </span>
-                        <h2>Kleros · Case #{bond.disputeId}</h2>
-                        <p>
-                          Simulated ruling on a local EVM. Does a refundable 500 THB deposit still satisfy the promised
-                          free day? Decide which side receives the bond.
-                        </p>
-                        <Ledger bond={bond} open={open} />
-                        <Action busy={busy} onClick={() => transact('rule', 'Applying ruling…', 2)}>
-                          Compensate participant
-                        </Action>
-                        <button
-                          disabled={!!busy}
-                          className="secondary wide"
-                          onClick={() => transact('rule', 'Applying ruling…', 1)}
-                        >
-                          Return bond to agent
-                        </button>
-                        <button
-                          disabled={!!busy}
-                          className="textbtn standalone"
-                          onClick={() => transact('rule', 'Splitting…', 0)}
-                        >
-                          Refuse to rule · split equally
-                        </button>
-                      </>
+                      <RulingPanel
+                        bond={bond}
+                        selection={selection}
+                        busy={busy}
+                        open={open}
+                        decide={(ruling) => transact('rule', 'Applying ruling…', ruling)}
+                      />
                     ) : (
-                      <>
-                        <span className="square jumbo success">
-                          <CheckCircle2 />
-                        </span>
-                        <h2>
-                          {step === 'paid'
-                            ? 'Transfer confirmed'
-                            : last.ruling === 0
-                              ? 'Bond split'
-                              : Number(last.userCreditEth) > 0
-                                ? 'Participant wins'
-                                : last.ruling === null
-                                  ? 'Pass accepted'
-                                  : 'Agent wins'}
-                        </h2>
-                        <p>
-                          {last.ruling === null
-                            ? 'The participant accepted the voucher.'
-                            : 'The simulated court callback determined the payout.'}
-                        </p>
-                        <div className="payout">
-                          <div className="row spread">
-                            Participant <b>{last.userCreditEth} ETH</b>
-                          </div>
-                          <div className="row spread">
-                            Agent <b>{last.agentCreditEth} ETH</b>
-                          </div>
-                        </div>
-                        <Ledger bond={bond} open={open} />
-                        {step === 'paid' ? (
-                          <button className="action" onClick={() => reset()}>
-                            <RotateCcw /> New demo
-                          </button>
-                        ) : (
-                          <Action busy={busy} onClick={() => transact('withdraw', 'Transferring…')}>
-                            Withdraw bond <ArrowRight />
-                          </Action>
-                        )}
-                        {step === 'paid' && (
-                          <button className="textbtn standalone" onClick={() => open('fork')}>
-                            <Scale /> Kleros integration <ArrowUpRight />
-                          </button>
-                        )}
-                        <div className="micro row">
-                          Simulated ETH · {step === 'paid' ? 'transferred' : 'available to withdraw'}
-                        </div>
-                      </>
+                      <Settlement
+                        bond={bond}
+                        paid={step === 'paid'}
+                        busy={busy}
+                        open={open}
+                        withdraw={() => transact('withdraw', 'Transferring…')}
+                        restart={() => reset()}
+                      />
                     )}
                   </div>
                 )}

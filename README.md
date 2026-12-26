@@ -21,7 +21,7 @@ Open [127.0.0.1:4174](http://127.0.0.1:4174). Once dependencies are installed, t
 2. Choose **5 nights × 7h**, **6 nights × 6h**, or enter your own rule. Select **Generate proof**. Inspect what the recipient can see before deciding to share.
 3. Open **Verify proof** and click **Verify locally**. Click **Try another rule** to see the same packet rejected. Return to the rewards tab. The holder’s original proof and request are preserved. Start over to generate a fresh proof for a different rule using the same record signature.
 4. Choose **Share proof & claim**. In the default inventory, the pass has a refundable 500 THB keycard deposit. Read the promise and voucher together and inspect the evidence record. The offer is fictional and requires no payment.
-5. Select **Challenge offer** and simulate either ruling. **Withdraw bond** transfers the 0.1 simulated ETH to the beneficiary the contract selected. The local demo uses a simulated judge. **Kleros integration** opens the saved v2 fork check.
+5. Select **Challenge offer** to preview both rulings. Choose **Rule for participant** if the deposit breaks the promise or **Rule for agent** if the promise is met. **Withdraw bond** pays the 0.1 simulated ETH to the case’s selected beneficiary. **View local transactions** shows the callback, credits and actual withdrawal event. Start a new demo to try the other ruling. **Kleros integration** opens the separate saved v2 fork check.
 6. In **Demo settings**, switch to **Full inventory** to get the fully eligible voucher or **No eligible vouchers** to see hard rejections before any proof or bond is requested.
 
 A failing rule stays local and yields no proof. You can decline a request by leaving the page or starting over. Without a proof, the verifier learns no eligibility result.
@@ -64,7 +64,7 @@ npm test
 PORT=4174 npm run e2e
 ```
 
-The browser suite expects a running local app. It exercises two rules, rule/challenge mismatches, offline verification, imports with no uploads, alternative inventory and transfers on the local chain. The approximately 2 MB proving asset ships with the app and is loaded locally on demand.
+The browser suite expects a running local app. It exercises two rules, rule/challenge mismatches, offline verification, imports with no uploads, alternative inventory and both rulings on the local chain. To reproduce the contract balance changes separately, run `node scripts/ruling-replay.mjs --save`. The replay starts a fresh local EVM and records two independent disputes for the same voucher, along with transaction hashes, emitted amounts and balance changes. The approximately 2 MB proving asset ships with the app and is loaded locally on demand.
 
 `npm run fork --prefix court` optionally reads an Arbitrum Sepolia RPC, creates a local ephemeral fork and opens a case using the current voucher scenario. The checked-in [v2 record](court/examples/fork.json) comes from source block 341103032 and stops at pending adjudication of the refundable-deposit voucher. The release prototype has no public transaction or live jury vote. Simulated payout is tested separately on the offline EVM.
 

@@ -42,7 +42,9 @@ A reservation expires in 24 hours without delivery. Delivery starts a fresh 24-h
 | 2 | At least one condition unmet | 0 | 100% |
 | 0 | Refusal | Half plus any odd wei | Half rounded down |
 
-Withdrawals transfer the credited amount to the fixed beneficiary. The callback itself makes no transfers. This keeps a reverting beneficiary from blocking a ruling or the other withdrawal.
+Withdrawals transfer the credited amount to the fixed beneficiary. The callback sets credit before any transfer. This keeps a reverting beneficiary from blocking a ruling or the other withdrawal. In the app, the two-option preview describes separate possible rulings for the same case. The credits and confirmed results shown after a choice come from that case’s local contract state and emitted events.
+
+Run `node scripts/ruling-replay.mjs --save` from the project root to exercise both directions with two independent cases for the same refundable-deposit voucher. The script uses a fresh local EVM and checks case IDs, both balances and escrow, the decoded ruling and withdrawal events, and the rejection of a repeat ruling by the service and contract. The report is saved as `submission/Hushpass-v2-local-rulings.json`.
 
 ## Limits
 
