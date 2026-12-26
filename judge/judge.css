@@ -1,0 +1,30 @@
+header .judge-header { justify-content: space-between; gap: 1rem; min-height: 3.5rem; height: auto; padding: .65rem 0; }
+.judge-main { max-width: 60rem; padding: clamp(.75rem, 2.75vw, 2rem) 0; }
+.judge-main h2 { font-size: 1.25rem; line-height: 1.2; }
+.judge-main p { color: var(--gray); line-height: 1.5; }
+.judge-main > * + * { margin-top: .75rem; }
+.judge-intro { padding: clamp(.9rem, 3.5vw, 1.75rem); background: linear-gradient(120deg, #fff 60%, #f1efff); }
+.judge-intro h1 { font-size: clamp(1.85rem, 5vw, 3rem); line-height: 1.08; }
+.judge-intro > p:not(.judge-status) { max-width: 39rem; margin-top: .55rem; }
+.judge-intro .judge-run { width: auto; margin-top: .9rem; padding: .55rem 1rem; min-height: 2.75rem; }
+.judge-intro .judge-status { margin-top: .55rem; font-size: .9rem; font-weight: 650; }
+.judge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+.judge-case { padding: .85rem; min-width: 0; display: grid; gap: .35rem; align-content: start; }
+.judge-case .judge-label { font-size: .82rem; font-weight: 700; color: #5841a8; }
+.judge-case .judge-detail { font-size: .88rem; }
+.judge-case .judge-result { align-self: end; padding: .36rem .52rem; border-radius: .4rem; background: #f3f2f9; font-size: .85rem; font-weight: 700; }
+.judge-result[data-state="pass"] { background: #e4f6ed; color: #176b52; }
+.judge-result[data-state="expected"] { background: #f1efff; color: #5841a8; }
+.judge-result[data-state="error"] { background: #ffeded; color: #8f2525; }
+.judge-link { padding: .85rem; background: #f1efff; }
+.judge-link p { margin-top: .3rem; color: #4a3d70; }
+.judge-disclosure { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.judge-disclosure .judge-case p, .judge-limits { font-size: .87rem; }
+.judge-raw { padding: .75rem .85rem; }
+.judge-raw summary { cursor: pointer; font-weight: 650; }
+.judge-raw pre { max-height: 26rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: .65rem 0 0; }
+@media (max-width: 38rem) {
+  .judge-grid { grid-template-columns: 1fr; }
+  .judge-case { gap: .25rem; padding: .7rem .8rem; }
+  .judge-header .demo { font-size: .75rem; }
+}
