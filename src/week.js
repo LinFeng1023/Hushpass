@@ -1,8 +1,11 @@
-export const demoDates = Array.from({ length: 7 }, (_, i) => '2026-12-' + (19 + i))
+import { SAMPLE_WEEK } from './record.js'
+
+export const demoDates = Array.from({ length: 7 }, (_, i) =>
+  new Date(Date.parse(SAMPLE_WEEK.weekStart) + i * 86400000).toISOString().slice(0, 10),
+)
 export const dateLabel = (date, options) =>
   new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { ...options, timeZone: 'UTC' })
 export const duration = (n) => Math.floor(n / 60) + 'h ' + String(n % 60).padStart(2, '0') + 'm'
-export const nightsMet = (minutes) => minutes.filter((n) => n >= 420).length
 export function fromCSV(csv) {
   const [head, ...rows] = csv.trim().split(/\r?\n/)
   if (head.trim().toLowerCase() !== 'date,minutes' || rows.length !== 7)

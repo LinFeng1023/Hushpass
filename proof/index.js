@@ -2,7 +2,9 @@ import { groth16, curves } from "snarkjs";
 import { poseidon8 } from "poseidon-lite/poseidon8";
 import verificationKey from "./verification-key.js";
 
-const version = "sleep-5-of-7-v1";
+import { isRule, qualifyingNights } from "./rule.js";
+
+const version = "sleep-week-v2";
 
 function checkWeek(minutes) {
     if (!Array.isArray(minutes) || minutes.length !== 7 ||
@@ -41,15 +43,18 @@ async function loadAssets() {
     return Promise.all([unpack(wasm), unpack(zkey)]);
 }
 
-export async function prove(minutes, challenge, salt = freshSalt()) {
+export async function prove(minutes, challenge, rule, salt = freshSalt()) {
     checkWeek(minutes);
-    if (minutes.filter(n => n >= 420).length < 5) {
-        throw new RangeError("This week does not meet the 5-night rule.");
+    if (!isRule(rule)) throw new RangeError("Choose 1–7 nights and 1–1440 minutes.");
+    if (qualifyingNights(minutes, rule) < rule.minNights) {
+        throw new RangeError("This week does not meet the selected rule.");
     }
     const witness = {
         minutes: [...minutes],
         salt: fieldInput(salt, "Salt").toString(),
         challenge: fieldInput(challenge, "Challenge").toString(),
+        minNights: rule.minNights,
+        minMinutes: rule.minMinutes,
     };
     const [wasm, zkey] = await (assets ??= loadAssets());
     const { proof, publicSignals } = await groth16.fullProve(
@@ -65,7 +70,7 @@ const members = (x, fields) => x && typeof x === "object" && !Array.isArray(x)
 
 function validShape(bundle) {
     if (!members(bundle, ["version", "proof", "publicSignals"]) ||
-        bundle.version !== version || !tuple(bundle.publicSignals, 3, decimal)) return false;
+        bundle.version !== version || !tuple(bundle.publicSignals, 5, decimal)) return false;
     const p = bundle.proof;
     return members(p, ["pi_a", "pi_b", "pi_c", "protocol", "curve"]) &&
         p.protocol === "groth16" && p.curve === "bn128" &&
@@ -80,10 +85,13 @@ export function getCommitment(bundle) {
 }
 
 let verifierCurve;
-export async function verify(bundle, challenge) {
+export async function verify(bundle, challenge, rule) {
     try {
-        if (!validShape(bundle) ||
-            bundle.publicSignals[2] !== fieldInput(challenge, "Challenge").toString()) return false;
+        if (!validShape(bundle) || !isRule(rule)) return false;
+        const [, , publicChallenge, minNights, minMinutes] = bundle.publicSignals;
+        if (publicChallenge !== fieldInput(challenge, "Challenge").toString() ||
+            minNights !== String(rule.minNights) ||
+            minMinutes !== String(rule.minMinutes)) return false;
         // Reuse one worker pool for all requests, including concurrent first use.
         await (verifierCurve ??= curves.getCurveFromName("bn128"));
         return await groth16.verify(verificationKey, bundle.publicSignals, bundle.proof);

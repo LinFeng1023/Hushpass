@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import sample from '../src/data/sample.json' with { type: 'json' }
 import { prove, closeProofWorkers } from '../proof/index.js'
 import { check } from '../src/credential.js'
+import { DEFAULT_RULE as rule } from '../proof/rule.js'
 import { Contract, parseEther } from 'ethers'
 import { policy, choose } from '../agent/index.mjs'
 import { quote } from './quote.mjs'
@@ -20,9 +21,9 @@ try {
   const posted = await (await bond.connect(agent).post(user.address, hash(policy), { value: parseEther('0.1') })).wait()
   const { id } = eventArgs(posted, bond, 'Posted')
   const challenge = randomBytes(16).toString('hex')
-  const bundle = await prove(sample.minutes, challenge, sample.salt)
-  const packet = { challenge, bundle, signature: sample.signature }
-  const eligibility = await check(packet)
+  const bundle = await prove(sample.minutes, challenge, rule, sample.salt)
+  const packet = { challenge, bundle, credential: sample.credential }
+  const eligibility = await check(packet, { challenge, rule })
   assert.deepEqual(eligibility, { valid: true, signed: true })
   const receipt = hash(JSON.stringify(packet)).slice(2)
   const report = (await choose('limited')).terms
@@ -52,7 +53,7 @@ try {
   assert.equal(reportHash, hash(report))
   assert.equal(evidenceHash, hash(terms))
   const result = JSON.stringify({
-    eligibility, policyHash, reportHash, evidenceHash,
+    eligibility, rule, policyHash, reportHash, evidenceHash,
     source: cfg.name, sourceBlock: cfg.block, localChainId: 31337,
     localBond: bond.target, localTransaction: tx.hash, core: cfg.core,
     templateRegistry: cfg.registry, templateId: String(req._templateId),

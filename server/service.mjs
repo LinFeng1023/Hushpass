@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { choose, policy } from '../agent/index.mjs'
 import { check } from '../src/credential.js'
+import { isRule } from '../proof/rule.js'
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
 function requireThat(ok, message) {
@@ -14,17 +15,18 @@ export function rewards(court) {
   return async (route, data) => {
     requireThat(data && typeof data === 'object' && !Array.isArray(data), 'Expected a JSON object.')
     if (route === 'session') {
-      const { inventory } = data
+      const { inventory, rule } = data
       requireThat(
-        Object.keys(data).length === 1 && ['limited', 'standard'].includes(inventory),
+        Object.keys(data).length === 2 && ['limited', 'standard'].includes(inventory),
         'Unknown offer set.',
       )
+      requireThat(isRule(rule), 'Choose 1–7 nights and 1–1440 minutes.')
       const token = randomBytes(24).toString('hex')
       const challenge = randomBytes(16).toString('hex')
       const bond = await court.post('0x' + sha(policy))
-      sessions.set(token, { challenge, inventory, bond })
+      sessions.set(token, { challenge, inventory, rule, bond })
       if (sessions.size > 200) sessions.delete(sessions.keys().next().value)
-      return { token, challenge, policy, bond }
+      return { token, challenge, rule, policy, bond }
     }
     const item = sessions.get(data.token)
     requireThat(item && !item.busy, 'Session unavailable. Start a new demo.')
@@ -35,8 +37,8 @@ export function rewards(court) {
         case 'claim': {
           requireThat(bond.status === 'posted', 'This challenge was already used.')
           requireThat(data.packet?.challenge === challenge, 'Proof belongs to a different session.')
-          const result = await check(data.packet)
-          requireThat(result.valid && result.signed, 'A valid proof signed by the demo issuer is required.')
+          const result = await check(data.packet, { challenge, rule: item.rule })
+          requireThat(result.valid && result.signed, 'A valid proof for this session rule and a demo issuer signature are required.')
           const receipt = sha(JSON.stringify(data.packet))
           const selection = await choose(item.inventory)
           item.bond = await court.submit(bond.id, '0x' + sha(selection.terms), receipt)

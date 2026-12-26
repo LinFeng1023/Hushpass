@@ -8,6 +8,12 @@
     513,
     458
   ],
-  "salt": "88291fef3e4ee3158a86ffd51affecf9",
-  "signature": "Y2X+OKO1WcGd2r8RRD3whNkWpwRSvXEbES47vEal+hzzUD9qwVHBbeIvT7yFXHGXXs2Alx5dnCnfKlJKleLFDA=="
+  "salt": "3b1065db17d3357c45e2f9171387c1c7",
+  "commitment": "14437973325498154106231033191685247418456993824183243482230021267599641634733",
+  "credential": {
+    "source": "Hushpass demo sleep recorder",
+    "weekStart": "2026-12-19",
+    "weekEnd": "2026-12-25",
+    "signature": "kmheSzyfRGjBdrZ8kzrV+GO0u5mdUrnvZmOcIczSXtHqzfJ4bu7kmrwk8aLrSDnfk7570TgoqT2qrnF2ESmRDQ=="
+  }
 }

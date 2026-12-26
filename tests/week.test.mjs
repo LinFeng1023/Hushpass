@@ -1,15 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { demoDates, fromCSV, nightsMet } from '../src/week.js'
+import { demoDates, fromCSV } from '../src/week.js'
+import { DEFAULT_RULE, qualifyingNights } from '../proof/rule.js'
 const csv = readFileSync(new URL('../public/week.csv', import.meta.url), 'utf8')
 
 test('unsigned CSV preserves seven consecutive dates and minute threshold', () => {
   const week = fromCSV(csv)
   assert.deepEqual(week.dates, demoDates)
-  assert.equal(nightsMet(week.minutes), 5)
-  assert.equal(nightsMet([420, 419, 420, 420, 420, 419, 420]), 5)
-  assert.equal(week.signature, undefined)
+  assert.equal(qualifyingNights(week.minutes, DEFAULT_RULE), 5)
+  assert.equal(qualifyingNights([420, 419, 420, 420, 420, 419, 420], DEFAULT_RULE), 5)
+  assert.equal(week.credential, undefined)
 })
 test('CSV rejects invalid units, dates, missing days, duplicates and unreadable inputs', () => {
   for (const text of [

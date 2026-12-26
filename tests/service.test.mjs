@@ -5,6 +5,7 @@ import { rewards } from '../server/service.mjs'
 import { createCourt } from '../court/index.mjs'
 import { closeProofWorkers, prove } from '../proof/index.js'
 import { check } from '../src/credential.js'
+import { DEFAULT_RULE } from '../proof/rule.js'
 import sample from '../src/data/sample.json' with { type: 'json' }
 
 let court, dispatch
@@ -19,9 +20,9 @@ after(async () => {
 const sha = (text) => createHash('sha256').update(text).digest('hex')
 const reject = (route, data) => assert.rejects(dispatch(route, data), { status: 400 })
 
-async function signedPacket({ challenge }) {
-  const bundle = await prove(sample.minutes, challenge, sample.salt)
-  return { challenge, bundle, signature: sample.signature }
+async function signedPacket({ challenge, rule }) {
+  const bundle = await prove(sample.minutes, challenge, rule, sample.salt)
+  return { challenge, bundle, credential: sample.credential }
 }
 
 async function deliver(session, packet) {
@@ -37,11 +38,11 @@ async function deliver(session, packet) {
   const json = JSON.stringify(evidence)
   for (const value of [
     sample.salt,
-    sample.signature,
+    sample.credential.signature,
     JSON.stringify(sample.minutes),
     token,
     packet.challenge,
-    ...packet.bundle.publicSignals,
+    ...packet.bundle.publicSignals.slice(0, 3),
   ]) {
     assert.equal(
       json.includes(value),
@@ -66,19 +67,20 @@ test('invalid or unsigned submissions leave a posted bond available for a signed
     {},
     { inventory: 'invalid' },
     { inventory: 'limited', minutes: sample.minutes },
+    { inventory: 'limited', rule: { minNights: 8, minMinutes: 420 } },
   ]) {
     await reject('session', arg)
   }
-  const session = await dispatch('session', { inventory: 'standard' })
+  const session = await dispatch('session', { inventory: 'standard', rule: DEFAULT_RULE })
   const { token, challenge } = session
   await reject('claim', { token: challenge })
   await reject('challenge', { token })
   await reject('accept', { token })
   await reject('withdraw', { token })
-  const practice = { challenge, bundle: await prove(sample.minutes, challenge), signature: null }
-  assert.deepEqual(await check(practice), { valid: true, signed: false })
+  const practice = { challenge, bundle: await prove(sample.minutes, challenge, session.rule), credential: null }
+  assert.deepEqual(await check(practice, session), { valid: true, signed: false })
   await reject('claim', { token, packet: practice })
-  await reject('claim', { token, packet: { ...practice, signature: sample.signature } })
+  await reject('claim', { token, packet: { ...practice, credential: sample.credential } })
   const signed = await signedPacket(session)
   await reject('claim', { token, packet: { ...signed, minutes: sample.minutes } })
   assert.equal((await court.get(session.bond.id)).status, 'posted')
@@ -97,8 +99,8 @@ test('invalid or unsigned submissions leave a posted bond available for a signed
 })
 
 test('two sessions keep their own challenges, evidence and decisions when settled in reverse order', async () => {
-  const a = await dispatch('session', { inventory: 'limited' })
-  const b = await dispatch('session', { inventory: 'standard' })
+  const a = await dispatch('session', { inventory: 'limited', rule: DEFAULT_RULE })
+  const b = await dispatch('session', { inventory: 'standard', rule: DEFAULT_RULE })
   assert.notEqual(a.challenge, b.challenge)
   assert.notEqual(a.token, b.token)
   const packet = await signedPacket(a)
@@ -131,12 +133,30 @@ test('two sessions keep their own challenges, evidence and decisions when settle
 })
 
 test('a refusal splits the bond even for the same limited offer', async () => {
-  const session = await dispatch('session', { inventory: 'limited' })
+  const session = await dispatch('session', { inventory: 'limited', rule: DEFAULT_RULE })
   await deliver(session, await signedPacket(session))
   await dispatch('challenge', { token: session.token })
   const { bond } = await dispatch('rule', { token: session.token, ruling: 0 })
   assert.equal(bond.ruling, 0)
   assert.equal(bond.userCreditEth, '0.05')
   assert.equal(bond.agentCreditEth, '0.05')
+  await withdraw(session)
+})
+
+test('a new rule needs a fresh proof while issuance stays the same', async () => {
+  const rule = { minNights: 6, minMinutes: 390 }
+  const session = await dispatch('session', { inventory: 'limited', rule })
+  const incompatible = await signedPacket({ ...session, rule: DEFAULT_RULE })
+  await reject('claim', { token: session.token, packet: incompatible })
+  const accepted = await signedPacket(session)
+  assert.deepEqual(accepted.credential, incompatible.credential)
+  assert.equal(accepted.bundle.publicSignals[0], incompatible.bundle.publicSignals[0])
+  const wrongWeek = structuredClone(accepted)
+  wrongWeek.credential.weekStart = '2026-12-18'
+  wrongWeek.credential.weekEnd = '2026-12-24'
+  assert.deepEqual(await check(wrongWeek, session), { valid: true, signed: false })
+  await reject('claim', { token: session.token, packet: wrongWeek })
+  await deliver(session, accepted)
+  await dispatch('accept', { token: session.token })
   await withdraw(session)
 })
