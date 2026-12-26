@@ -1,0 +1,10 @@
+node_modules/
+dist/
+tmp/
+.cache/
+artifacts/
+.env*
+.DS_Store
+*.log
+coverage/
+submission/

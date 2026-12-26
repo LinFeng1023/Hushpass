@@ -1,0 +1,7 @@
+proof/proving-assets.js
+proof/verification-key.js
+proof/.build/
+court/cache/
+dist/
+tmp/
+submission/
