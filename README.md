@@ -6,7 +6,7 @@ A Chiang Mai coworking club offers a day pass to people who meet a sleep goal. A
 
 Built for ETHChiangmai & Longevity Hackathon 2026. Main track **Privacy & Data Sovereignty**, sponsor track **Kleros · Build the AI Economy**. The campaign, participants, offers and issuer are fictional. The signed sample is public synthetic data.
 
-**Try it in 30 seconds** · [Download the self-contained verifier](https://github.com/LinFeng1023/Hushpass/raw/refs/heads/main/docs/index.html) and open it in Edge or Chrome. Click **Run proof checks**. Two matching requests pass. Change the rule and the old proof fails. [Watch the 75-second walkthrough](docs/demo.mp4) for the complete voucher dispute. The quick check uses saved proofs, while the full local app generates new ones.
+**Try it in 30 seconds** · [Download the self-contained verifier](https://github.com/LinFeng1023/Hushpass/raw/refs/heads/main/docs/index.html) and open it in Edge or Chrome. Click **Run proof checks**. Two matching requests pass. Change the rule and the old proof fails. [Watch the 75-second narrated walkthrough](docs/demo.mp4). [Read the voice-over transcript](docs/voiceover.txt). for the complete voucher dispute. The quick check uses saved proofs, while the full local app generates new ones.
 
 ![Hushpass signed sample and eligibility request](docs/rewards.png)
 

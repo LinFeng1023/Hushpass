@@ -1,0 +1,33 @@
+Hushpass · English voice-over transcript
+
+Would you share seven nights of sleep data for one free coworking day?
+
+Hushpass proves a sleep goal. This is a signed synthetic sample.
+
+Your browser makes a proof. The exact count and each night's sleep stay private.
+
+An independent verifier checks the proof and the demo issuer's signature.
+
+Change the request. The original proof fails.
+
+The agent reserves a bond before I share. Its promise is one free day, no purchase.
+
+The free day asks for a refundable five-hundred-baht keycard deposit.
+
+Hard checks flag the deposit for review before the agent ranks offers locally.
+
+The evidence shows the promise, voucher terms and proof receipt hash. No sleep log.
+
+The bond is locked. The arbitrator decides who can withdraw it.
+
+Here, a test arbitrator calls the settlement contract on our local EVM.
+
+Withdraw the simulated ETH. An opposite ruling pays the agent.
+
+Separately, we tested Kleros V2 case creation and evidence on a local Arbitrum Sepolia fork.
+
+Hushpass. Prove eligibility. Keep your nights private.
+
+Proof generation runs live. The contract settles locally. The judge is simulated. Kleros is a saved fork record.
+
+The voice is a generated English voice-over. The original video has no music bed.
