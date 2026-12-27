@@ -1,0 +1,63 @@
+1
+00:00:00,000 --> 00:00:06,533
+A local demo issuer signed this synthetic sleep record before the reward rule was chosen.
+
+2
+00:00:06,533 --> 00:00:11,967
+The new request asks for at least 6 hours on each of 6 nights.
+
+3
+00:00:11,967 --> 00:00:20,133
+The browser proves eligibility. Nightly durations, the exact count and the salt stay on the device.
+
+4
+00:00:20,133 --> 00:00:28,033
+The verifier sees the rule, challenge and week dates. A reused commitment can link proofs.
+
+5
+00:00:28,033 --> 00:00:36,033
+A separate offline verifier loads the proof. A different rule fails, even with the same challenge.
+
+6
+00:00:36,033 --> 00:00:44,433
+Set the verifier back to 6 nights at 6 hours. The proof and the demo issuer's signature verify.
+
+7
+00:00:44,433 --> 00:00:50,567
+The holder shares the proof to claim one free coworking day with no purchase required.
+
+8
+00:00:50,567 --> 00:00:59,133
+The agent rejects short, paid or purchase-required offers. The refundable deposit requires review.
+
+9
+00:00:59,133 --> 00:01:03,967
+Is a refundable 500 THB deposit still free?
+
+10
+00:01:03,967 --> 00:01:11,133
+The dispute record contains only the agent's promise, the voucher terms and a proof receipt hash.
+
+11
+00:01:11,133 --> 00:01:18,133
+A simulated judge can rule for either side. This case rules for the participant.
+
+12
+00:01:18,133 --> 00:01:25,267
+The Solidity contract credits the participant, then a withdrawal transfers simulated ETH.
+
+13
+00:01:25,267 --> 00:01:30,800
+The local EVM logs the ruling callback, settlement and withdrawal.
+
+14
+00:01:30,800 --> 00:01:36,933
+In a second case, choosing the opposite ruling sends the same amount to the agent.
+
+15
+00:01:36,933 --> 00:01:45,467
+A separate Arbitrum Sepolia fork run opened a case and submitted evidence. It stopped before a ruling.
+
+16
+00:01:45,467 --> 00:01:53,800
+Both payouts are local simulations. The fork record includes no public transaction or jury vote.

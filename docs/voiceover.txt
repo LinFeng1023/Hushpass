@@ -1,4 +1,4 @@
-Hushpass · Exact subtitle-matched transcript
+Hushpass · Subtitle-matched English narration
 
 A local demo issuer signed this synthetic sleep record before the reward rule was chosen.
 
@@ -32,4 +32,4 @@ A separate Arbitrum Sepolia fork run opened a case and submitted evidence. It st
 
 Both payouts are local simulations. The fork record includes no public transaction or jury vote.
 
-Voice: Microsoft Edge Neural voice en-US-AriaNeural. The text above matches the video's 16 subtitle cards. Dense cards are time-compressed to remain inside their subtitle windows.
+Voice generated using Microsoft Edge Neural en-US-AriaNeural at normal speaking rate. Each recorded scene is extended as needed to keep its visible subtitle aligned with its narration. No narration speed-up is applied.
