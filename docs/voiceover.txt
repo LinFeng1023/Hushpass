@@ -1,33 +1,35 @@
 Hushpass · English voice-over transcript
 
-Would you share seven nights of sleep data for one free coworking day?
+A demo issuer signed this synthetic sleep record before the reward rule was chosen.
 
-Hushpass proves a sleep goal. This is a signed synthetic sample.
+Choose a new sleep goal.
 
-Your browser makes a proof. The exact count and each night's sleep stay private.
+Your browser proves eligibility. The exact count and nightly durations stay private.
 
-An independent verifier checks the proof and the demo issuer's signature.
+Reused commitments can link proofs.
 
-Change the request. The original proof fails.
+The separate verifier rejects the old proof when only the rule changes.
 
-The agent reserves a bond before I share. Its promise is one free day, no purchase.
+Restore the request. It verifies.
 
-The free day asks for a refundable five-hundred-baht keycard deposit.
+Now I share the proof to claim a free coworking day. No purchase required.
 
-Hard checks flag the deposit for review before the agent ranks offers locally.
+The agent filters purchase-required offers and flags this 500-baht refundable deposit for review.
 
-The evidence shows the promise, voucher terms and proof receipt hash. No sleep log.
+Does that still count as free?
 
-The bond is locked. The arbitrator decides who can withdraw it.
+Jurors see the promise, voucher terms and proof receipt hash. No sleep log.
 
-Here, a test arbitrator calls the settlement contract on our local EVM.
+A simulated judge can rule either way.
 
-Withdraw the simulated ETH. An opposite ruling pays the agent.
+The Solidity callback credits the participant. Withdrawal transfers simulated ETH.
 
-Separately, we tested Kleros V2 case creation and evidence on a local Arbitrum Sepolia fork.
+The local EVM records the payout.
 
-Hushpass. Prove eligibility. Keep your nights private.
+In another case, the agent could win the same bond.
 
-Proof generation runs live. The contract settles locally. The judge is simulated. Kleros is a saved fork record.
+On a Kleros V2 fork, we created a case and submitted evidence.
 
-The voice is a generated English voice-over. The original video has no music bed.
+Both outcomes are local simulations. There is no public transaction or jury vote.
+
+The voice is an AI-generated English voice-over. The original video has no music bed.
