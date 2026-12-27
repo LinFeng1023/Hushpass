@@ -1,35 +1,35 @@
-Hushpass · English voice-over transcript
+Hushpass · Exact subtitle-matched transcript
 
-A demo issuer signed this synthetic sleep record before the reward rule was chosen.
+A local demo issuer signed this synthetic sleep record before the reward rule was chosen.
 
-Choose a new sleep goal.
+The new request asks for at least 6 hours on each of 6 nights.
 
-Your browser proves eligibility. The exact count and nightly durations stay private.
+The browser proves eligibility. Nightly durations, the exact count and the salt stay on the device.
 
-Reused commitments can link proofs.
+The verifier sees the rule, challenge and week dates. A reused commitment can link proofs.
 
-The separate verifier rejects the old proof when only the rule changes.
+A separate offline verifier loads the proof. A different rule fails, even with the same challenge.
 
-Restore the request. It verifies.
+Set the verifier back to 6 nights at 6 hours. The proof and the demo issuer's signature verify.
 
-Now I share the proof to claim a free coworking day. No purchase required.
+The holder shares the proof to claim one free coworking day with no purchase required.
 
-The agent filters purchase-required offers and flags this 500-baht refundable deposit for review.
+The agent rejects short, paid or purchase-required offers. The refundable deposit requires review.
 
-Does that still count as free?
+Is a refundable 500 THB deposit still free?
 
-Jurors see the promise, voucher terms and proof receipt hash. No sleep log.
+The dispute record contains only the agent's promise, the voucher terms and a proof receipt hash.
 
-A simulated judge can rule either way.
+A simulated judge can rule for either side. This case rules for the participant.
 
-The Solidity callback credits the participant. Withdrawal transfers simulated ETH.
+The Solidity contract credits the participant, then a withdrawal transfers simulated ETH.
 
-The local EVM records the payout.
+The local EVM logs the ruling callback, settlement and withdrawal.
 
-In another case, the agent could win the same bond.
+In a second case, choosing the opposite ruling sends the same amount to the agent.
 
-On a Kleros V2 fork, we created a case and submitted evidence.
+A separate Arbitrum Sepolia fork run opened a case and submitted evidence. It stopped before a ruling.
 
-Both outcomes are local simulations. There is no public transaction or jury vote.
+Both payouts are local simulations. The fork record includes no public transaction or jury vote.
 
-The voice is an AI-generated English voice-over. The original video has no music bed.
+Voice: Microsoft Edge Neural voice en-US-AriaNeural. The text above matches the video's 16 subtitle cards. Dense cards are time-compressed to remain inside their subtitle windows.
